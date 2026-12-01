@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Dev Mode</title>
+<style>
+  :root{
+    --bg1:#0f0c29;
+    --bg2:#302b63;
+    --bg3:#24243e;
+    --accent:#7c5cff;
+    --accent2:#00e5a0;
+    --danger:#ff5c7a;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  body{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:24px;
+    padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    color:#fff;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    background-size:400% 400%;
+    animation:bgShift 18s ease infinite;
+    overflow-x:hidden;
+  }
+
+  @keyframes bgShift{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  .card{
+    position:relative;
+    width:min(420px,100%);
+    padding:44px 32px 36px;
+    text-align:center;
+    border-radius:24px;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+
+  h1{
+    font-size:1.35rem;
+    font-weight:600;
+    letter-spacing:.3px;
+    margin-bottom:8px;
+  }
+
+  .sub{
+    font-size:.85rem;
+    color:rgba(255,255,255,.55);
+    margin-bottom:32px;
+  }
+
+  #btn{
+    position:relative;
+    width:100%;
+    padding:16px 24px;
+    font-size:1rem;
+    font-weight:600;
+    font-family:inherit;
+    color:#fff;
+    border:none;
+    border-radius:14px;
+    cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),#a855f7);
+    box-shadow:0 8px 24px rgba(124,92,255,.4);
+    transition:transform .12s ease, box-shadow .2s ease, filter .2s ease;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  #btn:hover{ filter:brightness(1.1); box-shadow:0 10px 30px rgba(124,92,255,.55); }
+  #btn:active{ transform:scale(.96); }
+  #btn:disabled{ cursor:default; filter:grayscale(.3) brightness(.8); }
+
+  #btn.pop{ animation:pop .25s ease; }
+  @keyframes pop{
+    0%{ transform:scale(1) }
+    40%{ transform:scale(.93) }
+    100%{ transform:scale(1) }
+  }
+
+  /* ---------- DEV PANEL ---------- */
+  #dev{
+    width:min(520px,100%);
+    border-radius:16px;
+    background:#070b10;
+    border:1px solid rgba(0,229,160,.35);
+    box-shadow:0 0 40px rgba(0,229,160,.18), inset 0 0 60px rgba(0,229,160,.04);
+    overflow:hidden;
+    display:none;
+    font-family:"SF Mono",Consolas,"Courier New",monospace;
+  }
+
+  #dev.show{
+    display:block;
+    animation:devIn .45s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  @keyframes devIn{
+    from{ opacity:0; transform:translateY(20px) scale(.96); }
+    to{ opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  .dev-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    background:rgba(0,229,160,.07);
+    border-bottom:1px solid rgba(0,229,160,.2);
+  }
+
+  .dot{ width:10px; height:10px; border-radius:50%; }
+  .dot.r{ background:#ff5f57; }
+  .dot.y{ background:#febc2e; }
+  .dot.g{ background:#28c840; }
+
+  .dev-title{
+    margin-left:auto;
+    font-size:.72rem;
+    letter-spacing:1px;
+    color:rgba(0,229,160,.7);
+    text-transform:uppercase;
+  }
+
+  .dev-body{
+    padding:18px 16px 8px;
+    font-size:.82rem;
+    line-height:1.9;
+    color:var(--accent2);
+  }
+
+  .dev-body .line{ opacity:0; animation:typeIn .35s forwards; }
+  .dev-body .line:nth-child(1){ animation-delay:.15s }
+  .dev-body .line:nth-child(2){ animation-delay:.35s }
+  .dev-body .line:nth-child(3){ animation-delay:.55s }
+  .dev-body .line:nth-child(4){ animation-delay:.75s }
+  .dev-body .line:nth-child(5){ animation-delay:.95s }
+
+  @keyframes typeIn{
+    from{ opacity:0; transform:translateX(-8px); }
+    to{ opacity:1; transform:translateX(0); }
+  }
+
+  .prompt{ color:rgba(0,229,160,.5); }
+
+  .dev-foot{
+    padding:14px 16px 18px;
+    display:flex;
+    gap:10px;
+  }
+
+  .dev-foot button{
+    flex:1;
+    padding:10px;
+    font-family:inherit;
+    font-size:.75rem;
+    letter-spacing:.5px;
+    color:var(--accent2);
+    background:transparent;
+    border:1px solid rgba(0,229,160,.4);
+    border-radius:8px;
+    cursor:pointer;
+    transition:.2s;
+  }
+
+  .dev-foot button:hover{
+    background:rgba(0,229,160,.12);
+    box-shadow:0 0 16px rgba(0,229,160,.25);
+  }
+
+  /* ---------- FAIL PANEL ---------- */
+  #fail{
+    width:min(520px,100%);
+    border-radius:16px;
+    background:#12080b;
+    border:1px solid rgba(255,92,122,.4);
+    box-shadow:0 0 40px rgba(255,92,122,.18), inset 0 0 60px rgba(255,92,122,.04);
+    overflow:hidden;
+    display:none;
+    font-family:"SF Mono",Consolas,"Courier New",monospace;
+  }
+
+  #fail.show{
+    display:block;
+    animation:devIn .45s cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  .fail-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    background:rgba(255,92,122,.08);
+    border-bottom:1px solid rgba(255,92,122,.25);
+  }
+
+  .fail-title{
+    margin-left:auto;
+    font-size:.72rem;
+    letter-spacing:1px;
+    color:rgba(255,92,122,.85);
+    text-transform:uppercase;
+  }
+
+  .fail-body{
+    padding:18px 16px 8px;
+    font-size:.82rem;
+    line-height:1.9;
+    color:#ffb3c1;
+  }
+
+  .fail-body .line{ opacity:0; animation:typeIn .35s forwards; }
+  .fail-body .line:nth-child(1){ animation-delay:.15s }
+  .fail-body .line:nth-child(2){ animation-delay:.35s }
+  .fail-body .line:nth-child(3){ animation-delay:.55s }
+
+  .fail-body .prompt{ color:rgba(255,92,122,.5); }
+  .fail-body b{ color:#ff5c7a; }
+
+  .fail-foot{
+    padding:14px 16px 18px;
+    display:flex;
+    gap:10px;
+  }
+
+  .fail-foot button{
+    flex:1;
+    padding:10px;
+    font-family:inherit;
+    font-size:.75rem;
+    letter-spacing:.5px;
+    color:#ff8fa3;
+    background:transparent;
+    border:1px solid rgba(255,92,122,.45);
+    border-radius:8px;
+    cursor:pointer;
+    transition:.2s;
+  }
+
+  .fail-foot button:hover{
+    background:rgba(255,92,122,.12);
+    box-shadow:0 0 16px rgba(255,92,122,.25);
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>🔒 Секретная страница</h1>
+    <p class="sub">Говорят, тут что-то спрятано…</p>
+
+    <button id="btn">Нажми меня</button>
+  </div>
+
+  <!-- Панель успеха (10 нажатий) -->
+  <div id="dev">
+    <div class="dev-head">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="dev-title">dev console</span>
+    </div>
+    <div class="dev-body">
+      <div class="line"><span class="prompt">&gt;</span> dev mode unlocked</div>
+      <div class="line"><span class="prompt">&gt;</span> access level: <b>ROOT</b></div>
+      <div class="line"><span class="prompt">&gt;</span> secret: <b>42</b></div>
+      <div class="line"><span class="prompt">&gt;</span> nice clicking skills 👍</div>
+      <div class="line"><span class="prompt">&gt;</span> _</div>
+    </div>
+    <div class="dev-foot">
+      <button id="closeBtn">Выйти из dev mode</button>
+    </div>
+  </div>
+
+  <!-- Панель провала (меньше 10 нажатий) -->
+  <div id="fail">
+    <div class="fail-head">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="fail-title">access denied</span>
+    </div>
+    <div class="fail-body">
+      <div class="line"><span class="prompt">&gt;</span> недостаточно нажатий</div>
+      <div class="line"><span class="prompt">&gt;</span> ты нажал: <b id="failCount">0</b> из 10</div>
+      <div class="line"><span class="prompt">&gt;</span> попробуй ещё раз 😉</div>
+    </div>
+    <div class="fail-foot">
+      <button id="retryBtn">Попробовать снова</button>
+    </div>
+  </div>
+
+<script>
+  const NEEDED   = 10;
+  const IDLE_MS  = 2500;
+
+  const btn       = document.getElementById('btn');
+  const dev       = document.getElementById('dev');
+  const closeBtn  = document.getElementById('closeBtn');
+  const fail      = document.getElementById('fail');
+  const failCount = document.getElementById('failCount');
+  const retryBtn  = document.getElementById('retryBtn');
+
+  let clicks    = 0;
+  let unlocked  = false;
+  let idleTimer = null;
+
+  btn.addEventListener('click', () => {
+    if (unlocked) return;
+
+    clicks++;
+
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+
+    if (clicks >= NEEDED) {
+      unlockDev();
+      return;
+    }
+
+    // меньше 10 — ждём "простоя", потом провал
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(showFail, IDLE_MS);
+  });
+
+  function unlockDev() {
+    unlocked = true;
+    clearTimeout(idleTimer);
+
+    btn.disabled = true;
+    btn.textContent = '✅ Dev mode активен';
+
+    fail.classList.remove('show');
+    dev.classList.add('show');
+    dev.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function showFail() {
+    if (unlocked) return;
+    if (clicks === 0 || clicks >= NEEDED) return;
+
+    failCount.textContent = clicks;
+    dev.classList.remove('show');
+    fail.classList.add('show');
+    fail.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function resetAll() {
+    clearTimeout(idleTimer);
+    clicks   = 0;
+    unlocked = false;
+
+    dev.classList.remove('show');
+    fail.classList.remove('show');
+
+    btn.disabled = false;
+    btn.textContent = 'Нажми меня';
+  }
+
+  closeBtn.addEventListener('click', resetAll);
+  retryBtn.addEventListener('click', resetAll);
+</script>
+
+</body>
+</html>
