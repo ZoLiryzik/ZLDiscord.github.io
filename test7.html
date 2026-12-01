@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>alex.studio — студия дизайна и разработки</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --radius: 12px;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    touch-action: manipulation; /* отключаем double-tap zoom */
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Шапка */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(13,17,23,.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 5%;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .logo {
+    font-weight: 700; font-size: 20px; letter-spacing: .5px;
+    color: var(--text); cursor: pointer;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;   /* тапы по лого не зумят и не «расширяют» его */
+    display: inline-block;
+  }
+  .logo span { color: var(--accent); }
+  nav { display: flex; gap: 26px; }
+  nav a { color: var(--muted); font-size: 15px; }
+  nav a:hover { color: var(--text); text-decoration: none; }
+  .burger { display: none; background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; }
+
+  /* Секции */
+  section { padding: 90px 5%; max-width: 1100px; margin: 0 auto; }
+  .label { color: var(--accent); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; }
+  h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.15; margin: 18px 0; }
+  h1 .grad {
+    background: linear-gradient(90deg, #58a6ff, #bc8cff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  h2 { font-size: clamp(26px, 4vw, 38px); margin: 14px 0 30px; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 640px; margin-bottom: 34px; }
+
+  .hero { padding-top: 130px; }
+  .btn {
+    display: inline-block; padding: 13px 28px; border-radius: 10px;
+    font-weight: 600; margin-right: 14px; margin-bottom: 12px;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-2px); }
+  .btn-primary { background: #238636; color: #fff; box-shadow: 0 0 0 1px #2ea04340; }
+  .btn-primary:hover { background: #2ea043; box-shadow: 0 0 24px #2ea04355; }
+  .btn-ghost { border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--muted); }
+
+  /* Карточки */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 26px; transition: transform .2s, border-color .2s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .card .icon { font-size: 30px; margin-bottom: 14px; }
+  .card h3 { font-size: 18px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 15px; }
+
+  /* Статистика */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 20px; margin-top: 70px;
+  }
+  .stat { text-align: center; padding: 26px 10px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); }
+  .stat b { display: block; font-size: 34px; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  /* Контакты */
+  .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+  .contact-grid .card h3 { color: var(--accent); font-size: 16px; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 30px 5%;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    color: var(--muted); font-size: 14px;
+  }
+  .totop { color: var(--muted); }
+
+  /* Секретная страница */
+  #secretPage {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: var(--bg); overflow-y: auto; padding: 80px 6% 60px;
+  }
+  #secretPage.open { display: block; }
+  body.secret-open main, body.secret-open footer, body.secret-open section { display: none !important; }
+  .secret-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid #f8514955; color: #f85149;
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    margin-bottom: 24px;
+  }
+  #secretPage h1 { font-size: clamp(28px, 5vw, 46px); }
+  .secret-close {
+    position: fixed; top: 18px; right: 18px;
+    background: var(--bg2); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 18px; border-radius: 9px;
+    cursor: pointer; font-size: 15px;
+  }
+  .secret-close:hover { border-color: #f85149; color: #f85149; }
+  .secret-files { margin-top: 40px; }
+  .secret-hint {
+    margin-top: 40px; padding: 18px 22px;
+    background: rgba(88,166,255,.08); border: 1px solid #58a6ff44;
+    border-radius: var(--radius); color: var(--muted); font-size: 15px;
+  }
+
+  @media (max-width: 760px) {
+    nav { display: none; position: absolute; top: 100%; left: 0; right: 0;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      flex-direction: column; padding: 18px 5%; gap: 16px; }
+    nav.open { display: flex; }
+    .burger { display: block; }
+    .hero { padding-top: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" id="logo">alex<span>.studio</span></div>
+  <nav id="nav">
+    <a href="#services">Услуги</a>
+    <a href="#about">О нас</a>
+    <a href="#works">Работы</a>
+    <a href="#contacts">Связаться</a>
+  </nav>
+  <a class="btn btn-primary" href="#contacts" style="padding:9px 20px">Связаться</a>
+  <button class="burger" id="burger">☰</button>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="label">студия дизайна и разработки</div>
+    <h1>Создаём цифровые продукты, <span class="grad">которые работают</span></h1>
+    <p class="sub">Сайты, интерфейсы и брендинг — от идеи до запуска. Малая команда, быстрые сроки, измеримый результат.</p>
+    <a class="btn btn-primary" href="#services">Наши услуги</a>
+    <a class="btn btn-ghost" href="#works">Портфолио</a>
+
+    <div class="stats">
+      <div class="stat"><b>120+</b><span>проектов</span></div>
+      <div class="stat"><b>8 лет</b><span>на рынке</span></div>
+      <div class="stat"><b>97%</b><span>клиентов возвращаются</span></div>
+      <div class="stat"><b>14 дней</b><span>средний срок MVP</span></div>
+    </div>
+  </section>
+
+  <!-- Услуги -->
+  <section id="services">
+    <div class="label">услуги</div>
+    <h2>Что мы делаем</h2>
+    <p class="sub">Полный цикл: от исследования и прототипа до живого продукта и поддержки.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">🎨</div><h3>Дизайн интерфейсов</h3><p>UX/UI для веба и мобильных приложений. Дизайн-системы, прототипы, юзабилити-тесты.</p></div>
+      <div class="card"><div class="icon">⚡</div><h3>Разработка</h3><p>Быстрые сайты и веб-приложения. Чистый код, адаптивность, SEO-оптимизация из коробки.</p></div>
+      <div class="card"><div class="icon">🧭</div><h3>Брендинг</h3><p>Логотип, айдентика, гайдлайны. Фирменный стиль, который запоминается.</p></div>
+      <div class="card"><div class="icon">📈</div><h3>Аналитика</h3><p>A/B-тесты, метрики, когорты. Решения на данных, а не на вкусах.</p></div>
+      <div class="card"><div class="icon">🤝</div><h3>Поддержка</h3><p>Сопровождение после запуска: обновления, доработки, мониторинг.</p></div>
+      <div class="card"><div class="icon">🚀</div><h3>Запуск под ключ</h3><p>Домен, хостинг, деплой на GitHub Pages — всё берём на себя.</p></div>
+    </div>
+  </section>
+
+  <!-- О нас -->
+  <section id="about">
+    <div class="label">о нас</div>
+    <h2>Малая команда — большие результаты</h2>
+    <p class="sub">Мы — сплочённая группа дизайнеров и инженеров. Без бюрократии и десятков согласований: вы говорите с теми, кто делает.</p>
+    <div class="grid">
+      <div class="card"><h3>Прозрачность</h3><p>Еженедельные демо и открытый трекер задач. Вы видите статус проекта в любой момент.</p></div>
+      <div class="card"><h3>Скорость</h3><p>Первая работающая версия — за две недели, а не через полгода.</p></div>
+      <div class="card"><h3>Качество</h3><p>Автотесты, код-ревью и дизайн-ревью по умолчанию, а не за доплату.</p></div>
+    </div>
+  </section>
+
+  <!-- Работы -->
+  <section id="works">
+    <div class="label">портфолио</div>
+    <h2>Избранные проекты</h2>
+    <p class="sub">Каждый проект — это конкретная бизнес-задача, а не «красиво ради красиво».</p>
+    <div class="grid">
+      <div class="card"><h3>Fintech Dashboard</h3><p>Аналитическая панель для банка. Рост конверсии в регистрацию на 34%.</p></div>
+      <div class="card"><h3>E-commerce Redesign</h3><p>Полный редизайн маркетплейса. Средний чек вырос в 1.6 раза.</p></div>
+      <div class="card"><h3>SaaS Landing</h3><p>Лендинг B2B-сервиса: 12% конверсия из визита в заявку.</p></div>
+    </div>
+  </section>
+
+  <!-- Контакты -->
+  <section id="contacts">
+    <div class="label">контакты</div>
+    <h2>Расскажите о проекте</h2>
+    <p class="sub">Ответим в течение одного рабочего дня.</p>
+    <div class="contact-grid">
+      <div class="card"><h3>✉️ Почта</h3><p><a href="mailto:hello@alex.studio">hello@alex.studio</a></p></div>
+      <div class="card"><h3>💬 Telegram</h3><p><a href="https://t.me/alex_studio">@alex_studio</a></p></div>
+      <div class="card"><h3>📍 Офис</h3><p>Москва, работаем по всему миру удалённо</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 alex.studio — сделано с любовью к деталям</span>
+  <a class="totop" href="#top">Наверх ↑</a>
+</footer>
+
+<!-- Секретная страница -->
+<div id="secretPage">
+  <button class="secret-close" id="secretClose">✕ Выйти</button>
+  <div class="secret-badge">🔒 restricted area</div>
+  <h1>Добро пожаловать в <span class="grad">тайную зону</span></h1>
+  <p class="sub">Вы нашли то, что не рекламируется в навигации. Здесь живут материалы «для своих»: черновики, инсайды и бонусы.</p>
+  <div class="grid secret-files">
+    <div class="card"><div class="icon">🗂️</div><h3>roadmap-2027.pdf</h3><p>Планы студии на следующий год</p></div>
+    <div class="card"><div class="icon">🎁</div><h3>promo-code.txt</h3><p>Скидка 20% для тех, кто долистал до конца</p></div>
+    <div class="card"><div class="icon">🎧</div><h3>lofi-playlist</h3><p>То, под что мы пишем код по ночам</p></div>
+  </div>
+  <div class="secret-hint">💡 Подсказка для друзей: секрет открывается <b>10+ быстрыми кликами по логотипу</b> в шапке сайта.</div>
+</div>
+
+<script>
+  const LOGO_CLICKS = 10;   // сколько быстрых тапов нужно для секрета
+  const RESET_MS    = 1200; // пауза больше этого — счётчик сбрасывается
+
+  const logo = document.getElementById('logo');
+  const secretPage = document.getElementById('secretPage');
+  const secretClose = document.getElementById('secretClose');
+  const burger = document.getElementById('burger');
+  const nav = document.getElementById('nav');
+
+  // «Главная» сайта: корень домена или папка репозитория на GitHub Pages
+  const BASE = location.pathname.replace(/[^/]*$/, '');
+
+  let clickCount = 0;
+  let lastClickTime = 0;
+  let tapTimer = null;
+  let unlocked = false; // true только пока секрет открыт
+
+  // Обычный тап по лого: на главной — наверх с '#', не на главной — на главную
+  function goHome() {
+    if (location.pathname !== BASE) {
+      location.href = BASE;
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      history.replaceState(null, '', BASE + '#');
+    }
+  }
+
+  function openSecret() {
+    unlocked = true;
+    clickCount = 0;
+    secretPage.classList.add('open');
+    document.body.classList.add('secret-open');
+    window.scrollTo(0, 0);
+    history.pushState({ secret: true }, '', BASE + '#secret');
+  }
+
+  function closeSecret() {
+    if (!unlocked) return;
+    unlocked = false;
+    secretPage.classList.remove('open');
+    document.body.classList.remove('secret-open');
+    history.replaceState(null, '', BASE);
+  }
+
+  logo.addEventListener('click', (e) => {
+    e.preventDefault(); // лого не «щёлкает» как ссылка во время серии тапов
+    if (unlocked) { closeSecret(); return; }
+
+    const now = Date.now();
+    if (now - lastClickTime > RESET_MS) clickCount = 0; // пауза — сброс
+    lastClickTime = now;
+    clickCount++;
+    clearTimeout(tapTimer);
+
+    if (clickCount >= LOGO_CLICKS) {
+      clickCount = 0;
+      openSecret();
+    } else {
+      // если серия оборвалась — выполняем обычное действие лого
+      tapTimer = setTimeout(goHome, RESET_MS);
+    }
+  });
+
+  secretClose.addEventListener('click', closeSecret);
+
+  // Кнопка «назад» в браузере тоже закрывает секрет
+  window.addEventListener('popstate', () => {
+    if (unlocked) closeSecret();
+  });
+
+  burger.addEventListener('click', () => nav.classList.toggle('open'));
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => nav.classList.remove('open')));
+</script>
+
+</body>
+</html>
