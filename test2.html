@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATA FORGE — универсальный конвейер данных</title>
+<style>
+  :root {
+    --bg: #0a0e14; --panel: #141a23; --panel-2: #1c2430;
+    --border: #2a3442; --border-2: #3a4757;
+    --text: #e6edf3; --muted: #7d8b99;
+    --accent: #4dd0e1; --accent-2: #26c6da;
+    --success: #4caf50; --danger: #f85149; --warn: #ffb300;
+    --mono: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; overflow: hidden;
+    font-size: 14px;
+  }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border-2);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    font-family: inherit; transition: all 0.15s; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #001a1d; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: var(--accent-2); color: #001a1d; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  button.ghost { background: transparent; border-color: transparent; }
+  button.ghost:hover { background: var(--panel-2); }
+  input, select, textarea {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border-2);
+    padding: 7px 10px; border-radius: 6px; font-family: inherit; font-size: 13px;
+    outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { font-family: var(--mono); font-size: 12px; resize: none; line-height: 1.5; }
+
+  /* ==== Header ==== */
+  .app-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--panel); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo {
+    font-size: 24px; color: var(--accent);
+    filter: drop-shadow(0 0 8px rgba(77,208,225,0.4));
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; }
+  .brand p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .header-stats { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .stat-badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: var(--panel-2); border: 1px solid var(--border-2);
+    font-family: var(--mono);
+  }
+  .stat-badge.muted { color: var(--muted); }
+  .stat-badge.good { color: var(--success); border-color: rgba(76,175,80,0.4); }
+  .stat-badge.warn { color: var(--warn); border-color: rgba(255,179,0,0.4); }
+  .stat-badge.bad { color: var(--danger); border-color: rgba(248,81,73,0.4); }
+  .stat-badge.error { color: var(--danger); }
+  .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ==== Quality Banner ==== */
+  .quality-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px; background: rgba(255,179,0,0.08);
+    border-bottom: 1px solid rgba(255,179,0,0.3);
+    font-size: 13px;
+  }
+  .quality-banner .quality-icon { color: var(--warn); font-size: 16px; }
+  .quality-banner span { flex: 1; }
+
+  /* ==== Layout ==== */
+  .app-main {
+    flex: 1; display: grid;
+    grid-template-columns: minmax(260px, 1fr) minmax(280px, 1fr) minmax(320px, 1.6fr);
+    gap: 10px; padding: 10px; min-height: 0; overflow: hidden;
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; display: flex; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  .panel.drag-over { border-color: var(--accent); background: rgba(77,208,225,0.05); }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); gap: 8px;
+  }
+  .panel-header h2 {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted);
+  }
+  .panel-body { flex: 1; overflow: auto; padding: 12px; min-height: 0; }
+  .panel-source .panel-body { display: flex; flex-direction: column; gap: 8px; }
+  .panel-source textarea {
+    flex: 1; min-height: 200px; border-radius: 8px;
+    background: #070b10;
+  }
+  .source-footer { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ==== Pipeline ==== */
+  .pipeline-list { display: flex; flex-direction: column; gap: 6px; }
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: var(--panel-2);
+    border: 1px solid var(--border-2); border-radius: 8px;
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .step-item:hover { border-color: var(--accent); }
+  .step-item.dragging { opacity: 0.4; }
+  .step-item.drag-target { border-color: var(--accent); background: rgba(77,208,225,0.1); }
+  .step-grip { color: var(--muted); cursor: grab; font-size: 12px; letter-spacing: -2px; }
+  .step-icon {
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    background: rgba(77,208,225,0.12); color: var(--accent);
+    border-radius: 6px; font-family: var(--mono); font-size: 14px; flex-shrink: 0;
+  }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-size: 13px; font-weight: 600; }
+  .step-summary {
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;
+  }
+  .step-actions { display: flex; gap: 2px; opacity: 0; transition: opacity 0.15s; }
+  .step-item:hover .step-actions { opacity: 1; }
+  .step-actions button {
+    background: transparent; border: none; color: var(--muted);
+    padding: 4px 6px; font-size: 14px; border-radius: 4px; line-height: 1;
+  }
+  .step-actions button:hover { color: var(--accent); background: rgba(77,208,225,0.1); }
+
+  /* ==== Add-step menu ==== */
+  .add-step-menu {
+    background: var(--panel); border: 1px solid var(--border-2);
+    border-radius: 8px; padding: 6px; min-width: 220px; z-index: 1000;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-height: 70vh; overflow-y: auto;
+  }
+  .add-step-cat {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); padding: 8px 10px 4px;
+  }
+  .add-step-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; background: transparent; border: none;
+    text-align: left; border-radius: 6px; font-size: 13px;
+  }
+  .add-step-item:hover { background: var(--panel-2); color: var(--accent); }
+  .op-icon { font-family: var(--mono); color: var(--accent); width: 18px; text-align: center; }
+
+  /* ==== Preview ==== */
+  .preview-meta {
+    display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .meta-item {
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+    background: var(--panel-2); padding: 3px 8px; border-radius: 4px;
+  }
+  .table-scroll { overflow: auto; border-radius: 6px; border: 1px solid var(--border); }
+  .data-table {
+    border-collapse: collapse; width: 100%; font-size: 12px;
+    font-family: var(--mono);
+  }
+  .data-table th, .data-table td {
+    padding: 6px 10px; border-bottom: 1px solid var(--border);
+    text-align: left; white-space: nowrap; max-width: 300px;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .data-table th {
+    background: var(--panel-2); position: sticky; top: 0;
+    font-weight: 600; color: var(--accent); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    z-index: 1;
+  }
+  .data-table tr:hover td { background: rgba(77,208,225,0.05); }
+  .cell-null { color: var(--muted); font-style: italic; }
+  .cell-num { color: var(--success); }
+  .cell-bool { color: var(--warn); }
+  .cell-obj { color: var(--accent); }
+
+  /* ==== Empty states ==== */
+  .empty-state {
+    text-align: center; padding: 30px 16px; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .empty-state.small { padding: 16px; }
+  .empty-icon { font-size: 32px; color: var(--border-2); }
+  .empty-state p { font-size: 13px; }
+  .empty-state .muted { font-size: 12px; opacity: 0.7; }
+  .preview-error {
+    padding: 16px; color: var(--danger); font-family: var(--mono);
+    font-size: 12px; background: rgba(248,81,73,0.08);
+    border-radius: 6px; border: 1px solid rgba(248,81,73,0.2);
+  }
+
+  /* ==== Footer ==== */
+  .app-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 16px; border-top: 1px solid var(--border);
+    background: var(--panel); font-size: 12px; color: var(--muted);
+    flex-wrap: wrap; gap: 8px;
+  }
+  .footer-hint { font-family: var(--mono); font-size: 11px; opacity: 0.6; }
+
+  /* ==== Dialog ==== */
+  dialog {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border-2);
+    border-radius: 12px; padding: 0; min-width: 400px; max-width: 90vw;
+    max-height: 85vh; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.75); backdrop-filter: blur(2px); }
+  dialog form { display: flex; flex-direction: column; max-height: 85vh; }
+  dialog h2 {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    font-size: 14px; font-weight: 600;
+  }
+  .dialog-body {
+    padding: 16px 20px; overflow-y: auto; display: flex;
+    flex-direction: column; gap: 12px; min-height: 60px;
+  }
+  .dialog-actions {
+    display: flex; justify-content: flex-end; gap: 8px;
+    padding: 12px 20px; border-top: 1px solid var(--border);
+  }
+
+  /* ==== Form fields ==== */
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .field-input { width: 100%; }
+  .columns-input {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
+    background: var(--bg); border: 1px solid var(--border-2); border-radius: 6px;
+    max-height: 200px; overflow-y: auto;
+  }
+  .column-option {
+    display: flex; align-items: center; gap: 4px; font-size: 12px;
+    padding: 3px 8px; background: var(--panel-2); border-radius: 4px;
+    cursor: pointer; font-family: var(--mono);
+  }
+  .column-option input { width: 12px; height: 12px; accent-color: var(--accent); }
+  .rename-row, .agg-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 4px;
+  }
+  .rename-old { font-family: var(--mono); font-size: 12px; min-width: 100px; color: var(--muted); }
+  .rename-input { flex: 1; }
+  .agg-row .field-input { flex: 1; min-width: 0; }
+  .agg-row .field-input:nth-child(1) { flex: 0 0 100px; }
+  .agg-row .field-input:nth-child(2) { flex: 0 0 90px; }
+  .icon-btn {
+    background: transparent; border: none; color: var(--muted);
+    padding: 4px 8px; font-size: 14px; border-radius: 4px;
+  }
+  .icon-btn:hover { color: var(--danger); background: rgba(248,81,73,0.1); }
+  .small-btn {
+    background: var(--panel-2); border: 1px solid var(--border-2);
+    padding: 4px 10px; font-size: 12px; align-self: flex-start;
+  }
+
+  /* ==== Quality dialog ==== */
+  .quality-item {
+    padding: 12px; border-radius: 8px; background: var(--panel-2);
+    border-left: 3px solid var(--border-2);
+  }
+  .quality-item.severity-warn { border-left-color: var(--warn); }
+  .quality-item.severity-info { border-left-color: var(--accent); }
+  .quality-item-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .quality-item p { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .severity-badge {
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 2px 6px; border-radius: 4px; font-weight: 600;
+  }
+  .severity-badge.warn { background: rgba(255,179,0,0.15); color: var(--warn); }
+  .severity-badge.info { background: rgba(77,208,225,0.15); color: var(--accent); }
+
+  /* ==== Saved items ==== */
+  .saved-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; background: var(--panel-2); border-radius: 6px; gap: 8px;
+  }
+  .saved-item strong { font-size: 13px; }
+  .saved-item .muted { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .warn { color: var(--warn); }
+  .muted { color: var(--muted); }
+
+  @media (max-width: 1024px) {
+    body { overflow: auto; }
+    .app-main {
+      grid-template-columns: 1fr; overflow: visible;
+      height: auto; flex: none;
+    }
+    .panel { height: auto; max-height: 70vh; }
+    .panel-source textarea { min-height: 150px; }
+    dialog { min-width: auto; width: 95vw; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="logo">⚒</span>
+    <div>
+      <h1>DATA FORGE</h1>
+      <p>Универсальный конвейер данных · 100% в браузере</p>
+    </div>
+  </div>
+  <div class="header-stats" id="headerStats"></div>
+  <div class="header-actions">
+    <button data-action="undo" title="Отменить (Ctrl+Z)" disabled>↶</button>
+    <button data-action="redo" title="Повторить (Ctrl+Shift+Z)" disabled>↷</button>
+    <button data-action="save">Сохранить</button>
+    <button data-action="load">Загрузить</button>
+    <button data-action="share" class="primary">Поделиться</button>
+    <button data-action="export" class="primary">Экспорт</button>
+  </div>
+</header>
+
+<div class="quality-banner" id="qualityBanner" hidden>
+  <span class="quality-icon">⚠</span>
+  <span id="qualityText"></span>
+  <button data-action="review-quality">Рассмотреть</button>
+  <button data-action="dismiss-quality" class="ghost">×</button>
+</div>
+
+<main class="app-main">
+  <section class="panel panel-source">
+    <div class="panel-header">
+      <h2>1 · Источник</h2>
+      <select id="formatSelect">
+        <option value="auto">Авто</option>
+        <option value="csv">CSV</option>
+        <option value="tsv">TSV</option>
+        <option value="json">JSON</option>
+        <option value="ndjson">NDJSON</option>
+        <option value="md">Markdown</option>
+      </select>
+    </div>
+    <div class="panel-body">
+      <textarea id="sourceText" placeholder="Вставьте CSV, JSON, TSV, NDJSON или Markdown-таблицу сюда...&#10;&#10;Или перетащите файл в эту область."></textarea>
+      <div class="source-footer">
+        <button data-action="load-example">Пример</button>
+        <button data-action="upload-file">Файл</button>
+        <button data-action="clear-source">Очистить</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel panel-pipeline">
+    <div class="panel-header">
+      <h2>2 · Конвейер</h2>
+      <button data-action="add-step" class="primary small">+ Шаг</button>
+    </div>
+    <div class="panel-body">
+      <div id="pipelineList" class="pipeline-list"></div>
+    </div>
+  </section>
+
+  <section class="panel panel-preview">
+    <div class="panel-header">
+      <h2>3 · Результат</h2>
+      <select id="viewStepSelect" disabled>
+        <option value="raw">Сырые данные</option>
+      </select>
+    </div>
+    <div class="panel-body">
+      <div id="previewMeta" class="preview-meta"></div>
+      <div id="previewTable" class="preview-table"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <span id="status">Готов к работе</span>
+  <span class="footer-hint">Ctrl+Z/Y — отмена · Ctrl+S — сохранить · Ctrl+E — экспорт · Перетаскивание файла в источник</span>
+</footer>
+
+<!-- ==== Dialogs ==== -->
+
+<dialog id="stepDialog">
+  <form id="stepDialogForm">
+    <h2 id="stepDialogTitle">Шаг</h2>
+    <div class="dialog-body" id="stepDialogBody"></div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Отмена</button>
+      <button type="submit" class="primary">Применить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="qualityDialog">
+  <form>
+    <h2>Качество данных</h2>
+    <div class="dialog-body" id="qualityDialogBody"></div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Закрыть</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="exportDialog">
+  <form>
+    <h2>Экспорт</h2>
+    <div class="dialog-body">
+      <label class="field">
+        <span class="field-label">Формат</span>
+        <select id="exportFormat" class="field-input">
+          <option value="csv">CSV</option>
+          <option value="tsv">TSV</option>
+          <option value="json">JSON (pretty)</option>
+          <option value="ndjson">NDJSON</option>
+          <option value="md">Markdown</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Предпросмотр</span>
+        <textarea id="exportPreview" rows="12" readonly></textarea>
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Отмена</button>
+      <button type="button" id="exportCopy">Копировать</button>
+      <button type="button" id="exportDownload" class="primary">Скачать</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="shareDialog">
+  <form>
+    <h2>Поделиться анализом</h2>
+    <div class="dialog-body">
+      <p class="muted" style="font-size:12px">Вся ссылка содержит источник и конвейер. Получатель откроет готовый результат.</p>
+      <label class="field">
+        <span class="field-label">URL</span>
+        <input type="text" id="shareUrl" class="field-input" readonly>
+      </label>
+      <div id="shareInfo" class="muted" style="font-size:12px"></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Закрыть</button>
+      <button type="button" id="shareDownload">Скачать .json</button>
+      <button type="button" id="shareCopy" class="primary">Копировать URL</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="saveDialog">
+  <form>
+    <h2>Сохранить конвейер</h2>
+    <div class="dialog-body">
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input type="text" id="saveName" class="field-input">
+      </label>
+      <div id="saveList"></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Отмена</button>
+      <button type="button" id="saveConfirm" class="primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="loadDialog">
+  <form>
+    <h2>Загрузить конвейер</h2>
+    <div class="dialog-body" id="loadList"></div>
+    <div class="dialog-actions">
+      <button type="button" data-close>Закрыть</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="fileInput" hidden accept=".csv,.tsv,.json,.ndjson,.md,.txt">
+
+<script>
+(() => {
+'use strict';
+
+// ============================================================
+// UTILS
+// ============================================================
+
+const Utils = {
+  len: x => x == null ? 0 : String(x).length,
+  upper: x => String(x ?? '').toUpperCase(),
+  lower: x => String(x ?? '').toLowerCase(),
+  trim: x => String(x ?? '').trim(),
+  num: x => { if (x === null || x === undefined || x === '') return null; const n = Number(x); return Number.isFinite(n) ? n : null; },
+  int: x => { const n = parseInt(x, 10); return Number.isFinite(n) ? n : null; },
+  float: x => { const n = parseFloat(x); return Number.isFinite(n) ? n : null; },
+  str: x => x == null ? '' : String(x),
+  bool: x => { if (typeof x === 'boolean') return x; const s = String(x).toLowerCase(); return s === 'true' || s === '1' || s === 'yes' || s === 'да'; },
+  date: x => { if (!x) return null; const d = new Date(x); return isNaN(d.getTime()) ? null : d.toISOString(); },
+  split: (x, sep) => String(x ?? '').split(sep ?? ','),
+  join: (arr, sep) => Array.isArray(arr) ? arr.join(sep ?? ',') : String(arr ?? ''),
+  replace: (x, a, b) => String(x ?? '').replace(a, b),
+  replaceAll: (x, a, b) => String(x ?? '').split(a).join(b),
+  slice: (x, a, b) => { if (x == null) return ''; return typeof x === 'string' ? x.slice(a, b) : Array.isArray(x) ? x.slice(a, b) : ''; },
+  match: (x, re, flags) => { try { const m = String(x ?? '').match(new RegExp(re, flags)); return m ? m[0] : null; } catch { return null; } },
+  coalesce: (...a) => a.find(v => v != null && v !== '') ?? null,
+  ifElse: (c, a, b) => c ? a : b,
+  keys: o => o == null || typeof o !== 'object' ? [] : Object.keys(o),
+  values: o => o == null || typeof o !== 'object' ? [] : Object.values(o),
+  now: () => new Date().toISOString(),
+  abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil,
+  min: Math.min, max: Math.max, pow: Math.pow, sqrt: Math.sqrt,
+  count: a => Array.isArray(a) ? a.length : 0,
+  sum: a => Array.isArray(a) ? a.reduce((s, v) => s + (Number(v) || 0), 0) : 0,
+  avg: a => { if (!Array.isArray(a) || !a.length) return null; const v = a.map(Number).filter(n => !isNaN(n)); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; },
+  distinct: a => Array.isArray(a) ? Array.from(new Set(a)) : [],
+  json: x => JSON.stringify(x),
+  parseJson: x => { try { return JSON.parse(x); } catch { return null; } },
+  encode: x => encodeURIComponent(String(x ?? '')),
+  decode: x => { try { return decodeURIComponent(String(x ?? '')); } catch { return x; } },
+  uuid: () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)),
+  includes: (x, s) => String(x ?? '').includes(s),
+  startsWith: (x, s) => String(x ?? '').startsWith(s),
+  endsWith: (x, s) => String(x ?? '').endsWith(s),
+  substring: (x, a, b) => String(x ?? '').substring(a, b),
+  padStart: (x, n, c) => String(x ?? '').padStart(n, c ?? ' '),
+  padEnd: (x, n, c) => String(x ?? '').padEnd(n, c ?? ' '),
+  repeat: (x, n) => String(x ?? '').repeat(n),
+  fixed: (x, n) => Number(x).toFixed(n ?? 2),
+  percent: (x, n) => Number(x) === 0 ? '0%' : (Number(x) * 100).toFixed(n ?? 1) + '%',
+  locale: x => Number(x).toLocaleString(),
+};
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function uid() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function columnsOf(rows) {
+  const set = new Set();
+  for (const r of rows) if (r && typeof r === 'object') for (const k of Object.keys(r)) set.add(k);
+  return Array.from(set);
+}
+
+function previewCell(v) {
+  if (v === null || v === undefined) return '<span class="cell-null">null</span>';
+  if (typeof v === 'object') {
+    const s = JSON.stringify(v);
+    return `<span class="cell-obj" title="${escapeHtml(s)}">${escapeHtml(s.length > 60 ? s.slice(0, 60) + '…' : s)}</span>`;
+  }
+  if (typeof v === 'boolean') return `<span class="cell-bool">${v}</span>`;
+  if (typeof v === 'number') return `<span class="cell-num">${escapeHtml(String(v))}</span>`;
+  const s = String(v);
+  return escapeHtml(s.length > 100 ? s.slice(0, 100) + '…' : s);
+}
+
+// ============================================================
+// EXPRESSION EVALUATOR (with cache)
+// ============================================================
+
+const exprCache = new Map();
+
+function compileExpr(expr) {
+  if (exprCache.has(expr)) return exprCache.get(expr);
+  const fn = new Function('row', 'index', 'utils', 'all', 'columns',
+    `"use strict"; return (${expr});`);
+  exprCache.set(expr, fn);
+  return fn;
+}
+
+// ============================================================
+// PARSERS
+// ============================================================
+
+class CsvParser {
+  static parse(text, delimiter = ',') {
+    const rows = [];
+    let field = '';
+    let row = [];
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (c === '"') {
+          if (next === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else {
+        if (c === '"' && field === '') inQuotes = true;
+        else if (c === delimiter) { row.push(field); field = ''; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (c === '\r') { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+    if (rows.length === 0) return { columns: [], rows: [] };
+    const columns = rows[0].map((h, i) => h || `col_${i + 1}`);
+    const dataRows = rows.slice(1).filter(r => r.some(c => c !== ''));
+    return {
+      columns,
+      rows: dataRows.map(r => {
+        const o = {};
+        columns.forEach((col, i) => o[col] = r[i] ?? '');
+        return o;
+      })
+    };
+  }
+}
+
+class JsonParser {
+  static parse(text) {
+    let data = JSON.parse(text);
+    if (!Array.isArray(data)) {
+      if (data && typeof data === 'object') {
+        const arrKey = Object.keys(data).find(k => Array.isArray(data[k]));
+        data = arrKey ? data[arrKey] : [data];
+      } else data = [data];
+    }
+    const rows = data.map(item => {
+      if (item == null || typeof item !== 'object') return { value: item };
+      if (Array.isArray(item)) return { value: item };
+      return item;
+    });
+    return { columns: columnsOf(rows), rows };
+  }
+}
+
+class NdjsonParser {
+  static parse(text) {
+    const rows = text.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
+    return { columns: columnsOf(rows), rows };
+  }
+}
+
+class MarkdownTableParser {
+  static parse(text) {
+    const lines = text.split('\n').filter(l => l.trim());
+    if (lines.length < 2) return { columns: [], rows: [] };
+    const splitLine = l => l.split('|').map(c => c.trim()).filter((_, i, arr) => i > 0 && i < arr.length - 1);
+    const columns = splitLine(lines[0]);
+    const rows = lines.slice(2).map(l => {
+      const cells = splitLine(l);
+      const o = {};
+      columns.forEach((c, i) => o[c] = cells[i] ?? '');
+      return o;
+    });
+    return { columns, rows };
+  }
+}
+
+class FormatDetector {
+  static detect(text) {
+    const trimmed = text.trim();
+    if (!trimmed) return 'csv';
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try { JSON.parse(trimmed); return 'json'; } catch {}
+      const lines = trimmed.split('\n').filter(l => l.trim());
+      if (lines.length > 1) {
+        try { lines.forEach(l => JSON.parse(l)); return 'ndjson'; } catch {}
+      }
+      return 'json';
+    }
+    const firstLine = trimmed.split('\n')[0];
+    if (firstLine.includes('\t')) return 'tsv';
+    if (firstLine.includes('|') && firstLine.split('|').length >= 3) return 'md';
+    return 'csv';
+  }
+}
+
+function parseSource(text, format) {
+  const fmt = format === 'auto' ? FormatDetector.detect(text) : format;
+  let parsed;
+  if (fmt === 'json') parsed = JsonParser.parse(text);
+  else if (fmt === 'ndjson') parsed = NdjsonParser.parse(text);
+  else if (fmt === 'md') parsed = MarkdownTableParser.parse(text);
+  else if (fmt === 'tsv') parsed = CsvParser.parse(text, '\t');
+  else parsed = CsvParser.parse(text, ',');
+  return { ...parsed, format: fmt };
+}
+
+// ============================================================
+// OPERATIONS
+// ============================================================
+
+const OpRegistry = new Map();
+
+function fieldWrap(labelText, el) {
+  const wrap = document.createElement('label');
+  wrap.className = 'field';
+  const lbl = document.createElement('span');
+  lbl.className = 'field-label';
+  lbl.textContent = labelText;
+  wrap.appendChild(lbl);
+  wrap.appendChild(el);
+  return wrap;
+}
+
+function inputEl(type, value, placeholder) {
+  const el = document.createElement('input');
+  el.type = type;
+  el.value = value ?? '';
+  el.placeholder = placeholder ?? '';
+  el.className = 'field-input';
+  return el;
+}
+
+function selectEl(options, value) {
+  const el = document.createElement('select');
+  el.className = 'field-input';
+  for (const opt of options) {
+    const o = document.createElement('option');
+    if (typeof opt === 'string') { o.value = opt; o.textContent = opt || '—'; }
+    else { o.value = opt.value; o.textContent = opt.label; }
+    if (o.value === value) o.selected = true;
+    el.appendChild(o);
+  }
+  return el;
+}
+
+function columnsInput(columns, value) {
+  const el = document.createElement('div');
+  el.className = 'columns-input';
+  columns.forEach(c => {
+    const label = document.createElement('label');
+    label.className = 'column-option';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = c;
+    cb.checked = !value || value.length === 0 || value.includes(c);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(c));
+    el.appendChild(label);
+  });
+  return el;
+}
+
+function readColumnsInput(el) {
+  if (!el) return [];
+  const boxes = el.querySelectorAll('input[type="checkbox"]');
+  const checked = Array.from(boxes).filter(cb => cb.checked).map(cb => cb.value);
+  return checked.length === boxes.length ? [] : checked;
+}
+
+class SelectOp {
+  static type = 'select';
+  static label = 'Выбрать колонки';
+  static category = 'Колонки';
+  static icon = '▦';
+  static defaults() { return { columns: [] }; }
+  apply(rows, params) {
+    const cols = params.columns && params.columns.length ? params.columns : columnsOf(rows);
+    return rows.map(r => { const o = {}; for (const c of cols) o[c] = r[c]; return o; });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Оставить (все отмечены = все)', columnsInput(columns, params.columns)));
+  }
+  summary(p) { return p.columns && p.columns.length ? p.columns.join(', ') : 'все'; }
+  static readForm(el) {
+    return { columns: readColumnsInput(el.querySelector('.columns-input')) };
+  }
+}
+
+class RenameOp {
+  static type = 'rename';
+  static label = 'Переименовать';
+  static category = 'Колонки';
+  static icon = '✎';
+  static defaults() { return { mapping: {} }; }
+  apply(rows, params) {
+    const map = params.mapping || {};
+    return rows.map(r => {
+      const o = {};
+      for (const k of Object.keys(r)) o[map[k] || k] = r[k];
+      return o;
+    });
+  }
+  renderForm(el, params, columns) {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const lbl = document.createElement('span');
+    lbl.className = 'field-label';
+    lbl.textContent = 'Новые имена (пусто = без изменений)';
+    wrap.appendChild(lbl);
+    columns.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'rename-row';
+      const old = document.createElement('span');
+      old.className = 'rename-old';
+      old.textContent = c;
+      const inp = inputEl('text', (params.mapping || {})[c] || '', c);
+      inp.dataset.original = c;
+      inp.className = 'field-input rename-input';
+      row.appendChild(old);
+      row.appendChild(inp);
+      wrap.appendChild(row);
+    });
+    el.appendChild(wrap);
+  }
+  summary(p) {
+    const pairs = Object.entries(p.mapping || {}).filter(([k, v]) => v && v !== k);
+    return pairs.length ? pairs.map(([a, b]) => `${a}→${b}`).join(', ') : '—';
+  }
+  static readForm(el) {
+    const mapping = {};
+    el.querySelectorAll('.rename-input').forEach(inp => {
+      const orig = inp.dataset.original;
+      const v = inp.value.trim();
+      if (v && v !== orig) mapping[orig] = v;
+    });
+    return { mapping };
+  }
+}
+
+class FilterOp {
+  static type = 'filter';
+  static label = 'Фильтр строк';
+  static category = 'Строки';
+  static icon = '⌕';
+  static defaults() { return { expr: 'true' }; }
+  apply(rows, params, ctx) {
+    const fn = compileExpr(params.expr || 'true');
+    return rows.filter((r, i) => {
+      try { return !!fn(r, i, ctx.utils, rows, ctx.columns); }
+      catch { return false; }
+    });
+  }
+  renderForm(el, params) {
+    el.appendChild(fieldWrap('Выражение (row.field)', inputEl('text', params.expr || '', 'row.amount > 100')));
+    const hint = document.createElement('div');
+    hint.className = 'muted';
+    hint.style.fontSize = '11px';
+    hint.textContent = 'Примеры: row.age >= 18 · utils.includes(row.email, "@") · row.status === "paid"';
+    el.appendChild(hint);
+  }
+  summary(p) { return p.expr || '—'; }
+  static readForm(el) { return { expr: el.querySelector('input').value || 'true' }; }
+}
+
+class MapOp {
+  static type = 'map';
+  static label = 'Новая колонка';
+  static category = 'Значения';
+  static icon = '∑';
+  static defaults() { return { column: 'new_col', expr: 'null' }; }
+  apply(rows, params, ctx) {
+    const fn = compileExpr(params.expr || 'null');
+    const col = params.column || 'new_col';
+    return rows.map((r, i) => {
+      let v = null;
+      try { v = fn(r, i, ctx.utils, rows, ctx.columns); } catch { v = null; }
+      return { ...r, [col]: v };
+    });
+  }
+  renderForm(el, params) {
+    el.appendChild(fieldWrap('Имя колонки', inputEl('text', params.column || '')));
+    el.appendChild(fieldWrap('Выражение', inputEl('text', params.expr || '', 'utils.num(row.price) * 1.2')));
+  }
+  summary(p) { return `${p.column} = ${p.expr}`; }
+  static readForm(el) {
+    const inps = el.querySelectorAll('input');
+    return { column: inps[0].value.trim() || 'new_col', expr: inps[1].value || 'null' };
+  }
+}
+
+class SortOp {
+  static type = 'sort';
+  static label = 'Сортировка';
+  static category = 'Строки';
+  static icon = '⇅';
+  static defaults() { return { column: '', direction: 'asc' }; }
+  apply(rows, params) {
+    if (!params.column) return rows;
+    const dir = params.direction === 'desc' ? -1 : 1;
+    return rows.map((r, i) => ({ r, i })).sort((a, b) => {
+      const va = a.r[params.column], vb = b.r[params.column];
+      if (va == null && vb == null) return a.i - b.i;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      const na = Number(va), nb = Number(vb);
+      if (!isNaN(na) && !isNaN(nb)) return (na - nb) * dir;
+      return String(va).localeCompare(String(vb)) * dir;
+    }).map(x => x.r);
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Колонка', selectEl(['', ...columns], params.column)));
+    el.appendChild(fieldWrap('Направление', selectEl(
+      [{value:'asc',label:'По возрастанию'},{value:'desc',label:'По убыванию'}],
+      params.direction)));
+  }
+  summary(p) { return `${p.column || '—'} ${p.direction === 'desc' ? '↓' : '↑'}`; }
+  static readForm(el) {
+    const s = el.querySelectorAll('select');
+    return { column: s[0].value, direction: s[1].value };
+  }
+}
+
+class DedupeOp {
+  static type = 'dedupe';
+  static label = 'Уникальные';
+  static category = 'Строки';
+  static icon = '◈';
+  static defaults() { return { columns: [] }; }
+  apply(rows, params) {
+    const cols = params.columns && params.columns.length ? params.columns : null;
+    const seen = new Set();
+    return rows.filter(r => {
+      const key = cols ? JSON.stringify(cols.map(c => r[c])) : JSON.stringify(r);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Ключ уникальности (все = вся строка)', columnsInput(columns, params.columns)));
+  }
+  summary(p) { return p.columns && p.columns.length ? p.columns.join(', ') : 'вся строка'; }
+  static readForm(el) { return { columns: readColumnsInput(el.querySelector('.columns-input')) }; }
+}
+
+class GroupOp {
+  static type = 'group';
+  static label = 'Группировка';
+  static category = 'Агрегация';
+  static icon = '▤';
+  static defaults() { return { groupBy: [], aggregations: [{ name: 'count', fn: 'count', column: '' }] }; }
+  apply(rows, params) {
+    const keys = params.groupBy || [];
+    const groups = new Map();
+    for (const r of rows) {
+      const k = JSON.stringify(keys.map(c => r[c]));
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    const result = [];
+    for (const [keyStr, groupRows] of groups) {
+      const keyVals = JSON.parse(keyStr);
+      const out = {};
+      keys.forEach((c, i) => out[c] = keyVals[i]);
+      for (const agg of params.aggregations || []) {
+        out[agg.name] = computeAgg(agg.fn, groupRows, agg.column);
+      }
+      result.push(out);
+    }
+    return result;
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Группировать по (все = ничего)', columnsInput(columns, params.groupBy)));
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const lbl = document.createElement('span');
+    lbl.className = 'field-label';
+    lbl.textContent = 'Агрегации';
+    wrap.appendChild(lbl);
+    const aggs = params.aggregations || [];
+    const addRow = (agg) => {
+      const row = document.createElement('div');
+      row.className = 'agg-row';
+      const nameInp = inputEl('text', agg.name, 'имя');
+      nameInp.dataset.agg = 'name';
+      const fnSel = selectEl(['count','sum','avg','min','max','first','last','join','distinct'], agg.fn);
+      fnSel.dataset.agg = 'fn';
+      const colSel = selectEl(['', ...columns], agg.column || '');
+      colSel.dataset.agg = 'column';
+      const del = document.createElement('button');
+      del.type = 'button'; del.textContent = '×'; del.className = 'icon-btn';
+      del.onclick = () => row.remove();
+      row.appendChild(nameInp);
+      row.appendChild(fnSel);
+      row.appendChild(colSel);
+      row.appendChild(del);
+      wrap.insertBefore(row, addBtn);
+    };
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.textContent = '+ агрегация';
+    addBtn.className = 'small-btn';
+    addBtn.onclick = () => addRow({ name: 'sum_' + (aggs.length + 1), fn: 'sum', column: columns[0] || '' });
+    aggs.forEach(addRow);
+    wrap.appendChild(addBtn);
+    el.appendChild(wrap);
+  }
+  summary(p) {
+    const g = (p.groupBy || []).join(',') || '—';
+    const a = (p.aggregations || []).map(x => `${x.fn}(${x.column || '*'}) as ${x.name}`).join(', ');
+    return `${g} → ${a || '—'}`;
+  }
+  static readForm(el) {
+    const groupBy = readColumnsInput(el.querySelector('.columns-input'));
+    const aggregations = [];
+    el.querySelectorAll('.agg-row').forEach(row => {
+      const name = row.querySelector('[data-agg="name"]').value || 'agg';
+      const fn = row.querySelector('[data-agg="fn"]').value || 'count';
+      const column = row.querySelector('[data-agg="column"]').value || '';
+      aggregations.push({ name, fn, column });
+    });
+    return { groupBy, aggregations };
+  }
+}
+
+function computeAgg(fn, rows, column) {
+  const get = r => column ? r[column] : r;
+  const vals = rows.map(get);
+  if (fn === 'count') return rows.length;
+  if (fn === 'sum') return vals.reduce((s, v) => s + (Number(v) || 0), 0);
+  if (fn === 'avg') { const v = vals.map(Number).filter(n => !isNaN(n)); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; }
+  if (fn === 'min') { const v = vals.filter(x => x != null && x !== ''); return v.length ? v.reduce((a, b) => a < b ? a : b) : null; }
+  if (fn === 'max') { const v = vals.filter(x => x != null && x !== ''); return v.length ? v.reduce((a, b) => a > b ? a : b) : null; }
+  if (fn === 'first') return vals[0] ?? null;
+  if (fn === 'last') return vals[vals.length - 1] ?? null;
+  if (fn === 'join') return vals.filter(x => x != null).join(', ');
+  if (fn === 'distinct') return new Set(vals).size;
+  return null;
+}
+
+class LimitOp {
+  static type = 'limit';
+  static label = 'Лимит';
+  static category = 'Строки';
+  static icon = '⊟';
+  static defaults() { return { count: 100, from: 'top' }; }
+  apply(rows, params) {
+    const n = Math.max(0, Number(params.count) || 0);
+    return params.from === 'bottom' ? rows.slice(-n) : rows.slice(0, n);
+  }
+  renderForm(el, params) {
+    el.appendChild(fieldWrap('Количество', inputEl('number', params.count ?? 100)));
+    el.appendChild(fieldWrap('Откуда', selectEl(
+      [{value:'top',label:'С начала'},{value:'bottom',label:'С конца'}],
+      params.from)));
+  }
+  summary(p) { return `${p.from === 'bottom' ? 'последние' : 'первые'} ${p.count}`; }
+  static readForm(el) {
+    return {
+      count: Number(el.querySelector('input').value) || 0,
+      from: el.querySelector('select').value,
+    };
+  }
+}
+
+class RegexOp {
+  static type = 'regex';
+  static label = 'Regex извлечь';
+  static category = 'Значения';
+  static icon = '.*';
+  static defaults() { return { column: '', pattern: '', flags: '', target: 'group1' }; }
+  apply(rows, params) {
+    const re = new RegExp(params.pattern || '(.*)', params.flags || '');
+    return rows.map(r => {
+      const m = String(r[params.column] ?? '').match(re);
+      let v = null;
+      if (m) {
+        if (params.target === 'full') v = m[0];
+        else if (params.target === 'group1') v = m[1] ?? null;
+        else if (params.target === 'groups') v = m.slice(1);
+      }
+      return { ...r, [`${params.column}_match`]: v };
+    });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Из колонки', selectEl(['', ...columns], params.column)));
+    el.appendChild(fieldWrap('Regex', inputEl('text', params.pattern || '', '(\\d+)')));
+    el.appendChild(fieldWrap('Флаги', inputEl('text', params.flags || '', 'gi')));
+    el.appendChild(fieldWrap('Что взять', selectEl([
+      {value:'full',label:'Всё совпадение'},
+      {value:'group1',label:'Группа 1'},
+      {value:'groups',label:'Все группы'},
+    ], params.target)));
+  }
+  summary(p) { return `${p.column} ~ /${p.pattern}/`; }
+  static readForm(el) {
+    const inps = el.querySelectorAll('input');
+    const sels = el.querySelectorAll('select');
+    return { column: sels[0].value, pattern: inps[0].value, flags: inps[1].value, target: sels[1].value };
+  }
+}
+
+class TrimOp {
+  static type = 'trim';
+  static label = 'Обрезать пробелы';
+  static category = 'Значения';
+  static icon = '⌫';
+  static defaults() { return { columns: [] }; }
+  apply(rows, params) {
+    const cols = params.columns && params.columns.length ? params.columns : null;
+    return rows.map(r => {
+      const o = { ...r };
+      for (const k of Object.keys(o)) {
+        if (cols && !cols.includes(k)) continue;
+        if (typeof o[k] === 'string') o[k] = o[k].trim();
+      }
+      return o;
+    });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Колонки (все = все строковые)', columnsInput(columns, params.columns)));
+  }
+  summary(p) { return p.columns && p.columns.length ? p.columns.join(', ') : 'все строковые'; }
+  static readForm(el) { return { columns: readColumnsInput(el.querySelector('.columns-input')) }; }
+}
+
+class FillOp {
+  static type = 'fill';
+  static label = 'Заполнить пустые';
+  static category = 'Значения';
+  static icon = '◐';
+  static defaults() { return { columns: [], value: '' }; }
+  apply(rows, params) {
+    const cols = params.columns && params.columns.length ? params.columns : null;
+    return rows.map(r => {
+      const o = { ...r };
+      for (const k of Object.keys(o)) {
+        if (cols && !cols.includes(k)) continue;
+        if (o[k] === null || o[k] === undefined || o[k] === '') o[k] = params.value ?? '';
+      }
+      return o;
+    });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Колонки (все = все)', columnsInput(columns, params.columns)));
+    el.appendChild(fieldWrap('Значение', inputEl('text', params.value ?? '')));
+  }
+  summary(p) { return `→ "${p.value}"`; }
+  static readForm(el) {
+    const cols = readColumnsInput(el.querySelector('.columns-input'));
+    const val = el.querySelector('input:not([type="checkbox"])').value;
+    return { columns: cols, value: val };
+  }
+}
+
+class CastOp {
+  static type = 'cast';
+  static label = 'Привести тип';
+  static category = 'Значения';
+  static icon = '⟳';
+  static defaults() { return { columns: [], type: 'number' }; }
+  apply(rows, params) {
+    const cols = params.columns && params.columns.length ? params.columns : null;
+    const cast = v => {
+      if (v === null || v === undefined || v === '') return null;
+      if (params.type === 'number') { const n = Number(v); return Number.isFinite(n) ? n : null; }
+      if (params.type === 'string') return String(v);
+      if (params.type === 'boolean') { const s = String(v).toLowerCase(); return s === 'true' || s === '1' || s === 'yes'; }
+      if (params.type === 'date') { const d = new Date(v); return isNaN(d.getTime()) ? null : d.toISOString(); }
+      return v;
+    };
+    return rows.map(r => {
+      const o = { ...r };
+      for (const k of Object.keys(o)) {
+        if (cols && !cols.includes(k)) continue;
+        o[k] = cast(o[k]);
+      }
+      return o;
+    });
+  }
+  renderForm(el, params, columns) {
+    el.appendChild(fieldWrap('Колонки (все = все)', columnsInput(columns, params.columns)));
+    el.appendChild(fieldWrap('Тип', selectEl([
+      {value:'number',label:'Число'},
+      {value:'string',label:'Строка'},
+      {value:'boolean',label:'Булево'},
+      {value:'date',label:'Дата (ISO)'},
+    ], params.type)));
+  }
+  summary(p) { return `→ ${p.type}`; }
+  static readForm(el) {
+    return {
+      columns: readColumnsInput(el.querySelector('.columns-input')),
+      type: el.querySelector('select').value,
+    };
+  }
+}
+
+[SelectOp, RenameOp, FilterOp, MapOp, SortOp, DedupeOp, GroupOp, LimitOp, RegexOp, TrimOp, FillOp, CastOp]
+  .forEach(op => OpRegistry.set(op.type, op));
+
+// ============================================================
+// QUALITY SCANNER
+// ============================================================
+
+class QualityScanner {
+  static scan(rows, columns) {
+    const issues = [];
+    if (!rows.length) return issues;
+
+    // duplicate rows
+    const seen = new Set();
+    let dupCount = 0;
+    for (const r of rows) {
+      const k = JSON.stringify(r);
+      if (seen.has(k)) dupCount++;
+      else seen.add(k);
+    }
+    if (dupCount > 0) {
+      issues.push({
+        id: 'duplicates', severity: 'warn',
+        title: `${dupCount} дубликатов строк`,
+        description: 'Полные дубликаты найдены. Их можно удалить одним шагом.',
+        fixLabel: 'Удалить дубликаты',
+        fix: { type: 'dedupe', params: { columns: [] } },
+      });
+    }
+
+    // empty cells
+    let emptyCount = 0;
+    const totalCells = rows.length * columns.length;
+    for (const r of rows) for (const c of columns) if (r[c] === null || r[c] === undefined || r[c] === '') emptyCount++;
+    if (emptyCount > 0) {
+      issues.push({
+        id: 'empty', severity: emptyCount / totalCells > 0.2 ? 'warn' : 'info',
+        title: `${emptyCount} пустых значений (${((emptyCount / totalCells) * 100).toFixed(1)}%)`,
+        description: 'Пустые или null-значения могут ломать агрегации.',
+        fixLabel: 'Заполнить пустые',
+        fix: { type: 'fill', params: { columns: [], value: '' } },
+      });
+    }
+
+    // whitespace
+    let wsCount = 0;
+    for (const r of rows) for (const c of columns) {
+      const v = r[c];
+      if (typeof v === 'string' && v !== v.trim()) wsCount++;
+    }
+    if (wsCount > 0) {
+      issues.push({
+        id: 'whitespace', severity: 'info',
+        title: `${wsCount} значений с пробелами по краям`,
+        description: 'Лишние пробелы ломают сравнения, группировки и join\'ы.',
+        fixLabel: 'Обрезать пробелы',
+        fix: { type: 'trim', params: { columns: [] } },
+      });
+    }
+
+    // numeric-looking strings
+    const numericStrCols = [];
+    for (const c of columns) {
+      const vals = rows.map(r => r[c]).filter(v => v != null && v !== '');
+      if (vals.length >= 3 && vals.every(v => typeof v === 'string' && !isNaN(Number(v)) && v.trim() !== '')) {
+        numericStrCols.push(c);
+      }
+    }
+    if (numericStrCols.length > 0) {
+      issues.push({
+        id: 'numeric-strings', severity: 'warn',
+        title: `${numericStrCols.length} колонок с числами как строками`,
+        description: `Колонки: ${numericStrCols.join(', ')}. Сортировка и суммы будут неверными.`,
+        fixLabel: 'Привести к числам',
+        fix: { type: 'cast', params: { columns: numericStrCols, type: 'number' } },
+      });
+    }
+
+    // mixed types
+    for (const c of columns) {
+      const types = new Set();
+      for (const r of rows) {
+        const v = r[c];
+        if (v == null || v === '') continue;
+        types.add(typeof v);
+      }
+      if (types.size > 1) {
+        issues.push({
+          id: `mixed-${c}`, severity: 'warn',
+          title: `Смешанные типы в "${c}"`,
+          description: `Найдены: ${Array.from(types).join(', ')}.`,
+        });
+      }
+    }
+
+    // constant columns
+    for (const c of columns) {
+      if (rows.length < 4) continue;
+      const vals = new Set(rows.map(r => JSON.stringify(r[c])));
+      if (vals.size === 1) {
+        issues.push({
+          id: `const-${c}`, severity: 'info',
+          title: `Колонка "${c}" — константа`,
+          description: 'Одно значение на всю колонку. Обычно не нужно.',
+          fixLabel: 'Удалить колонку',
+          fix: { type: 'select', params: { columns: columns.filter(x => x !== c) } },
+        });
+      }
+    }
+
+    return issues;
+  }
+}
+
+// ============================================================
+// STATE
+// ============================================================
+
+const State = {
+  source: { text: '', format: 'auto', rows: [], columns: [], detectedFormat: 'csv', parseError: null },
+  pipeline: [],
+  viewStep: 'final',
+  undoStack: [],
+  redoStack: [],
+  dismissedIssues: new Set(),
+  issues: [],
+};
+
+function snapshot() {
+  return JSON.stringify({ pipeline: State.pipeline });
+}
+
+function pushUndo() {
+  State.undoStack.push(snapshot());
+  if (State.undoStack.length > 50) State.undoStack.shift();
+  State.redoStack = [];
+  App.updateHistoryButtons();
+}
+
+function undo() {
+  if (!State.undoStack.length) return;
+  State.redoStack.push(snapshot());
+  const prev = JSON.parse(State.undoStack.pop());
+  State.pipeline = prev.pipeline;
+  App.rerenderAll();
+}
+
+function redo() {
+  if (!State.redoStack.length) return;
+  State.undoStack.push(snapshot());
+  const next = JSON.parse(State.redoStack.pop());
+  State.pipeline = next.pipeline;
+  App.rerenderAll();
+}
+
+// ============================================================
+// PIPELINE EXECUTION
+// ============================================================
+
+function runPipeline(upTo) {
+  let rows = State.source.rows.slice();
+  let columns = State.source.columns.slice();
+  const limit = upTo === 'final' ? State.pipeline.length : Math.min((upTo ?? -1) + 1, State.pipeline.length);
+  for (let i = 0; i < limit; i++) {
+    const step = State.pipeline[i];
+    const op = OpRegistry.get(step.type);
+    if (!op) continue;
+    try {
+      const result = op.apply(rows, step.params, { columns, utils: Utils });
+      if (Array.isArray(result)) {
+        rows = result;
+        const newCols = columnsOf(rows);
+        if (newCols.length > 0) columns = newCols;
+      }
+    } catch (e) {
+      throw new Error(`Шаг ${i + 1} (${op.label}): ${e.message}`);
+    }
+  }
+  return { rows, columns };
+}
+
+// ============================================================
+// APP
+// ============================================================
+
+const App = {
+  init() {
+    this.bindSource();
+    this.bindPipeline();
+    this.bindPreview();
+    this.bindHeader();
+    this.bindKeyboard();
+    this.bindDialogs();
+    this.bindStepDialog();
+    this.loadFromHash();
+    this.rerenderAll();
+  },
+
+  bindSource() {
+    const ta = document.getElementById('sourceText');
+    const sel = document.getElementById('formatSelect');
+    let timer;
+    const handle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        State.source.text = ta.value;
+        State.source.format = sel.value;
+        this.parseAndRender();
+      }, 250);
+    };
+    ta.addEventListener('input', handle);
+    sel.addEventListener('change', handle);
+
+    document.querySelector('[data-action="clear-source"]').onclick = () => {
+      ta.value = '';
+      State.source = { text: '', format: 'auto', rows: [], columns: [], detectedFormat: 'csv', parseError: null };
+      sel.value = 'auto';
+      State.pipeline = [];
+      State.viewStep = 'final';
+      this.rerenderAll();
+    };
+    document.querySelector('[data-action="upload-file"]').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { ta.value = r.result; handle(); };
+      r.readAsText(f);
+    };
+    document.querySelector('[data-action="load-example"]').onclick = () => this.loadExample();
+
+    const panel = document.querySelector('.panel-source');
+    panel.addEventListener('dragover', e => { e.preventDefault(); panel.classList.add('drag-over'); });
+    panel.addEventListener('dragleave', () => panel.classList.remove('drag-over'));
+    panel.addEventListener('drop', e => {
+      e.preventDefault();
+      panel.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { ta.value = r.result; handle(); };
+      r.readAsText(f);
+    });
+  },
+
+  loadExample() {
+    const examples = [
+      { name: 'Грязные заказы', data: `id,customer,email,amount,date,status
+1,Alice,alice@example.com,1200,2024-01-15,paid
+2,Bob,  bob@example.com , 340.50,2024-01-16,paid
+3,Alice,alice@example.com,1200,2024-01-15,paid
+4,Carol,carol@example.com,,2024-01-17,pending
+5,David,david@example.com,88.90,2024-01-18,paid
+6,Eve,eve@example.com,450,2024-01-18,pending
+7,Frank,frank@example.com,720,2024-01-19,paid
+8,Grace,grace@example.com,95,2024-01-20,paid
+9,Heidi,heidi@example.com,1500,2024-01-21,paid
+10,Ivan,ivan@example.com,2100,2024-01-22,pending` },
+      { name: 'JSON API', data: `[{"name":"Товар A","price":"100","stock":5},{"name":"Товар B","price":"250","stock":0},{"name":"Товар C","price":"75","stock":12},{"name":"Товар D","price":"500","stock":3}]` },
+      { name: 'Markdown', data: `| Name | Age | City |
+|---|---|---|
+| Alice | 30 | Moscow |
+| Bob | 25 | SPb |
+| Carol | 35 | Kazan |` },
+    ];
+    const ex = examples[Math.floor(Math.random() * examples.length)];
+    document.getElementById('sourceText').value = ex.data;
+    document.getElementById('formatSelect').value = 'auto';
+    this.parseAndRender();
+    document.getElementById('status').textContent = `Пример: ${ex.name}`;
+  },
+
+  parseAndRender() {
+    const text = document.getElementById('sourceText').value;
+    if (!text.trim()) {
+      State.source = { text: '', format: State.source.format, rows: [], columns: [], detectedFormat: 'csv', parseError: null };
+      this.rerenderAll();
+      return;
+    }
+    try {
+      const parsed = parseSource(text, State.source.format);
+      State.source = {
+        text,
+        format: State.source.format,
+        rows: parsed.rows,
+        columns: parsed.columns,
+        detectedFormat: parsed.format,
+        parseError: null,
+      };
+      State.dismissedIssues.clear();
+      this.rerenderAll();
+      document.getElementById('status').textContent =
+        `Распознан: ${parsed.format.toUpperCase()} · ${parsed.rows.length} строк × ${parsed.columns.length} колонок`;
+    } catch (e) {
+      State.source.parseError = e.message;
+      this.renderHeader();
+      this.renderPreview();
+      document.getElementById('status').textContent = 'Ошибка парсинга: ' + e.message;
+    }
+  },
+
+  bindPipeline() {
+    document.querySelector('[data-action="add-step"]').onclick = (e) => this.showAddStepMenu(e.currentTarget);
+  },
+
+  showAddStepMenu(anchor) {
+    document.querySelectorAll('.add-step-menu').forEach(m => m.remove());
+    const menu = document.createElement('div');
+    menu.className = 'add-step-menu';
+    const byCat = {};
+    for (const op of OpRegistry.values()) {
+      (byCat[op.category] ||= []).push(op);
+    }
+    for (const [cat, ops] of Object.entries(byCat)) {
+      const h = document.createElement('div');
+      h.className = 'add-step-cat';
+      h.textContent = cat;
+      menu.appendChild(h);
+      for (const op of ops) {
+        const b = document.createElement('button');
+        b.className = 'add-step-item';
+        b.innerHTML = `<span class="op-icon">${op.icon}</span><span>${op.label}</span>`;
+        b.onclick = () => { menu.remove(); this.addStep(op); };
+        menu.appendChild(b);
+      }
+    }
+    const rect = anchor.getBoundingClientRect();
+    menu.style.position = 'fixed';
+    menu.style.top = (rect.bottom + 4) + 'px';
+    menu.style.left = Math.max(8, rect.left - 100) + 'px';
+    document.body.appendChild(menu);
+    menu.dataset.open = '1';
+    const close = (e) => {
+      if (menu.dataset.open === '1') return;
+      if (!menu.contains(e.target)) {
+        menu.remove();
+        document.removeEventListener('mousedown', close);
+      }
+    };
+    document.addEventListener('mousedown', close);
+    setTimeout(() => { menu.dataset.open = '0'; }, 0);
+  },
+
+  addStep(op) {
+    pushUndo();
+    const step = { id: uid(), type: op.type, params: op.defaults() };
+    State.pipeline.push(step);
+    State.viewStep = State.pipeline.length - 1;
+    this.rerenderAll();
+    setTimeout(() => this.openStepEditor(step), 50);
+  },
+
+  bindPreview() {
+    document.getElementById('viewStepSelect').addEventListener('change', (e) => {
+      const v = e.target.value;
+      State.viewStep = v === 'raw' ? 'raw' : v === 'final' ? 'final' : Number(v);
+      this.renderPreview();
+    });
+  },
+
+  bindHeader() {
+    document.querySelector('[data-action="undo"]').onclick = () => undo();
+    document.querySelector('[data-action="redo"]').onclick = () => redo();
+    document.querySelector('[data-action="save"]').onclick = () => this.openSaveDialog();
+    document.querySelector('[data-action="load"]').onclick = () => this.openLoadDialog();
+    document.querySelector('[data-action="share"]').onclick = () => this.openShareDialog();
+    document.querySelector('[data-action="export"]').onclick = () => this.openExportDialog();
+    document.querySelector('[data-action="review-quality"]').onclick = () => this.openQualityDialog();
+    document.querySelector('[data-action="dismiss-quality"]').onclick = () => {
+      document.getElementById('qualityBanner').hidden = true;
+    };
+  },
+
+  bindKeyboard() {
+    document.addEventListener('keydown', (e) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (mod && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      else if (mod && e.key === 's') { e.preventDefault(); this.openSaveDialog(); }
+      else if (mod && e.key === 'e') { e.preventDefault(); this.openExportDialog(); }
+    });
+  },
+
+  bindDialogs() {
+    document.querySelectorAll('dialog').forEach(d => {
+      d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    });
+    document.querySelectorAll('[data-close]').forEach(b => {
+      b.onclick = () => b.closest('dialog').close();
+    });
+  },
+
+  bindStepDialog() {
+    document.getElementById('stepDialogForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const body = document.getElementById('stepDialogBody');
+      const stepId = body.dataset.stepId;
+      const step = State.pipeline.find(s => s.id === stepId);
+      if (!step) return;
+      const op = OpRegistry.get(step.type);
+      const cols = JSON.parse(body.dataset.columns || '[]');
+      try {
+        pushUndo();
+        step.params = op.readForm(body, cols);
+        document.getElementById('stepDialog').close();
+        this.rerenderAll();
+      } catch (err) {
+        alert('Ошибка: ' + err.message);
+      }
+    });
+  },
+
+  rerenderAll() {
+    this.renderHeader();
+    this.renderQuality();
+    this.renderPipeline();
+    this.renderViewStepSelect();
+    this.renderPreview();
+    this.updateHistoryButtons();
+  },
+
+  updateHistoryButtons() {
+    document.querySelector('[data-action="undo"]').disabled = !State.undoStack.length;
+    document.querySelector('[data-action="redo"]').disabled = !State.redoStack.length;
+  },
+
+  renderHeader() {
+    const el = document.getElementById('headerStats');
+    if (State.source.parseError) {
+      el.innerHTML = `<span class="stat-badge error">Ошибка парсинга</span>`;
+      return;
+    }
+    if (!State.source.rows.length) {
+      el.innerHTML = `<span class="stat-badge muted">Нет данных</span>`;
+      return;
+    }
+    const fmt = State.source.detectedFormat.toUpperCase();
+    const rows = State.source.rows.length.toLocaleString();
+    const cols = State.source.columns.length;
+    const visible = State.issues.filter(i => !State.dismissedIssues.has(i.id));
+    const score = Math.max(0, 100 - visible.length * 8);
+    const cls = score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
+    el.innerHTML = `
+      <span class="stat-badge">${fmt}</span>
+      <span class="stat-badge">${rows} × ${cols}</span>
+      <span class="stat-badge ${cls}" title="Оценка качества">Качество ${score}</span>
+    `;
+  },
+
+  renderQuality() {
+    if (!State.source.rows.length) { State.issues = []; document.getElementById('qualityBanner').hidden = true; return; }
+    State.issues = QualityScanner.scan(State.source.rows, State.source.columns);
+    const visible = State.issues.filter(i => !State.dismissedIssues.has(i.id));
+    const banner = document.getElementById('qualityBanner');
+    if (visible.length === 0) { banner.hidden = true; return; }
+    banner.hidden = false;
+    document.getElementById('qualityText').textContent =
+      `Найдено ${visible.length} проблем с данными. Нажмите «Рассмотреть», чтобы исправить в один клик.`;
+  },
+
+  renderPipeline() {
+    const list = document.getElementById('pipelineList');
+    if (!State.pipeline.length) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">⚙</div>
+        <p>Конвейер пуст.</p>
+        <p class="muted">Добавьте шаг кнопкой «+ Шаг» сверху.</p>
+      </div>`;
+      return;
+    }
+    list.innerHTML = '';
+    State.pipeline.forEach((step, idx) => {
+      const op = OpRegistry.get(step.type);
+      if (!op) return;
+      const el = document.createElement('div');
+      el.className = 'step-item';
+      el.draggable = true;
+      el.dataset.idx = idx;
+      el.innerHTML = `
+        <div class="step-grip">⋮⋮</div>
+        <div class="step-icon">${op.icon}</div>
+        <div class="step-body">
+          <div class="step-title">${idx + 1}. ${op.label}</div>
+          <div class="step-summary">${escapeHtml(op.summary ? op.summary(step.params) : '')}</div>
+        </div>
+        <div class="step-actions">
+          <button data-action="preview" title="Показать результат">◉</button>
+          <button data-action="dup" title="Дублировать">⧉</button>
+          <button data-action="del" title="Удалить">×</button>
+        </div>`;
+      el.addEventListener('click', (e) => {
+        const act = e.target.dataset && e.target.dataset.action;
+        if (act === 'del') { this.deleteStep(idx); return; }
+        if (act === 'dup') { this.duplicateStep(idx); return; }
+        if (act === 'preview') {
+          State.viewStep = idx;
+          document.getElementById('viewStepSelect').value = String(idx);
+          this.renderPreview();
+          return;
+        }
+        if (!e.target.closest('button')) this.openStepEditor(step);
+      });
+      el.addEventListener('dragstart', e => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idx));
+        el.classList.add('dragging');
+      });
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-target'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-target'));
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.classList.remove('drag-target');
+        const from = Number(e.dataTransfer.getData('text/plain'));
+        if (from !== idx) this.moveStep(from, idx);
+      });
+      list.appendChild(el);
+    });
+  },
+
+  deleteStep(idx) {
+    pushUndo();
+    State.pipeline.splice(idx, 1);
+    if (State.viewStep !== 'final' && State.viewStep !== 'raw' && State.viewStep >= State.pipeline.length) {
+      State.viewStep = 'final';
+    }
+    this.rerenderAll();
+  },
+
+  duplicateStep(idx) {
+    pushUndo();
+    const step = State.pipeline[idx];
+    State.pipeline.splice(idx + 1, 0, {
+      id: uid(), type: step.type,
+      params: JSON.parse(JSON.stringify(step.params)),
+    });
+    this.rerenderAll();
+  },
+
+  moveStep(from, to) {
+    if (from === to) return;
+    pushUndo();
+    const [item] = State.pipeline.splice(from, 1);
+    State.pipeline.splice(to, 0, item);
+    this.rerenderAll();
+  },
+
+  openStepEditor(step) {
+    const op = OpRegistry.get(step.type);
+    if (!op) return;
+    const dlg = document.getElementById('stepDialog');
+    document.getElementById('stepDialogTitle').textContent = op.label;
+    const body = document.getElementById('stepDialogBody');
+    body.innerHTML = '';
+    const cols = this.currentColumnsFor(step);
+    body.dataset.stepId = step.id;
+    body.dataset.columns = JSON.stringify(cols);
+    op.renderForm(body, step.params, cols);
+    dlg.showModal();
+  },
+
+  currentColumnsFor(step) {
+    const idx = State.pipeline.findIndex(s => s.id === step.id);
+    try {
+      const { columns } = runPipeline(idx - 1);
+      return columns.length ? columns : State.source.columns;
+    } catch { return State.source.columns; }
+  },
+
+  renderViewStepSelect() {
+    const sel = document.getElementById('viewStepSelect');
+    const opts = ['<option value="raw">Сырые данные</option>'];
+    State.pipeline.forEach((s, i) => {
+      const op = OpRegistry.get(s.type);
+      opts.push(`<option value="${i}">После шага ${i + 1}: ${op ? op.label : s.type}</option>`);
+    });
+    if (State.pipeline.length) opts.push('<option value="final">Финальный результат</option>');
+    sel.innerHTML = opts.join('');
+    if (State.viewStep === 'raw') sel.value = 'raw';
+    else if (State.viewStep === 'final') sel.value = 'final';
+    else sel.value = String(State.viewStep);
+    sel.disabled = !State.pipeline.length;
+  },
+
+  renderPreview() {
+    const tableEl = document.getElementById('previewTable');
+    const metaEl = document.getElementById('previewMeta');
+    if (State.source.parseError) {
+      tableEl.innerHTML = `<div class="preview-error">${escapeHtml(State.source.parseError)}</div>`;
+      metaEl.textContent = '';
+      return;
+    }
+    if (!State.source.rows.length) {
+      tableEl.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">◱</div>
+        <p>Вставьте данные в панель слева.</p>
+        <p class="muted">CSV · TSV · JSON · NDJSON · Markdown. Или нажмите «Пример».</p>
+      </div>`;
+      metaEl.textContent = '';
+      return;
+    }
+    let rows, columns;
+    try {
+      const upTo = State.viewStep === 'raw' ? -1 : State.viewStep === 'final' ? 'final' : State.viewStep;
+      const r = runPipeline(upTo);
+      rows = r.rows;
+      columns = r.columns;
+    } catch (e) {
+      tableEl.innerHTML = `<div class="preview-error">${escapeHtml(e.message)}</div>`;
+      metaEl.textContent = '';
+      return;
+    }
+    const MAX = 200;
+    const shown = rows.slice(0, MAX);
+    const meta = [`${rows.length.toLocaleString()} строк`, `${columns.length} колонок`];
+    if (rows.length > MAX) meta.push(`показано ${MAX}`);
+    metaEl.innerHTML = meta.map(m => `<span class="meta-item">${m}</span>`).join('');
+    if (!rows.length) {
+      tableEl.innerHTML = `<div class="empty-state small"><p>0 строк после трансформаций.</p></div>`;
+      return;
+    }
+    const head = columns.map(c => `<th>${escapeHtml(c)}</th>`).join('');
+    const body = shown.map(r => `<tr>${columns.map(c => `<td>${previewCell(r[c])}</td>`).join('')}</tr>`).join('');
+    tableEl.innerHTML = `<div class="table-scroll"><table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  },
+
+  // ===== dialogs =====
+
+  openQualityDialog() {
+    const dlg = document.getElementById('qualityDialog');
+    const body = document.getElementById('qualityDialogBody');
+    body.innerHTML = '';
+    if (!State.issues.length) {
+      body.innerHTML = '<p class="muted">Проблем не найдено. Отличные данные.</p>';
+    } else {
+      State.issues.forEach(issue => {
+        const el = document.createElement('div');
+        el.className = `quality-item severity-${issue.severity}`;
+        el.innerHTML = `
+          <div class="quality-item-header">
+            <span class="severity-badge ${issue.severity}">${issue.severity}</span>
+            <strong>${escapeHtml(issue.title)}</strong>
+          </div>
+          <p>${escapeHtml(issue.description)}</p>
+          ${issue.fix ? `<button class="small-btn" type="button">${escapeHtml(issue.fixLabel)}</button>` : ''}`;
+        if (issue.fix) {
+          el.querySelector('button').onclick = () => {
+            pushUndo();
+            State.pipeline.push({ id: uid(), type: issue.fix.type, params: issue.fix.params });
+            State.dismissedIssues.add(issue.id);
+            dlg.close();
+            this.rerenderAll();
+          };
+        }
+        body.appendChild(el);
+      });
+    }
+    dlg.showModal();
+  },
+
+  openExportDialog() {
+    const dlg = document.getElementById('exportDialog');
+    const fmtSel = document.getElementById('exportFormat');
+    const preview = document.getElementById('exportPreview');
+    const update = () => {
+      try {
+        const { rows, columns } = runPipeline('final');
+        preview.value = this.serialize(rows, columns, fmtSel.value);
+      } catch (e) {
+        preview.value = 'Ошибка: ' + e.message;
+      }
+    };
+    fmtSel.onchange = update;
+    document.getElementById('exportCopy').onclick = () => {
+      preview.select();
+      document.execCommand('copy');
+      document.getElementById('status').textContent = 'Скопировано в буфер';
+    };
+    document.getElementById('exportDownload').onclick = () => {
+      try {
+        const { rows, columns } = runPipeline('final');
+        const fmt = fmtSel.value;
+        const content = this.serialize(rows, columns, fmt);
+        const mime = fmt === 'json' || fmt === 'ndjson' ? 'application/json' : (fmt === 'csv' || fmt === 'tsv') ? 'text/csv' : 'text/markdown';
+        const ext = fmt === 'json' ? 'json' : fmt === 'ndjson' ? 'ndjson' : fmt === 'csv' ? 'csv' : fmt === 'tsv' ? 'tsv' : 'md';
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `data-forge.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('Ошибка: ' + e.message);
+      }
+    };
+    update();
+    dlg.showModal();
+  },
+
+  serialize(rows, columns, fmt) {
+    if (fmt === 'json') return JSON.stringify(rows, null, 2);
+    if (fmt === 'ndjson') return rows.map(r => JSON.stringify(r)).join('\n');
+    if (fmt === 'csv' || fmt === 'tsv') {
+      const sep = fmt === 'tsv' ? '\t' : ',';
+      const esc = v => {
+        if (v == null) return '';
+        const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+        if (s.includes(sep) || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      };
+      return [columns.map(esc).join(sep), ...rows.map(r => columns.map(c => esc(r[c])).join(sep))].join('\n');
+    }
+    if (fmt === 'md') {
+      const esc = v => v == null ? '' : String(v).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+      return [
+        '| ' + columns.map(esc).join(' | ') + ' |',
+        '| ' + columns.map(() => '---').join(' | ') + ' |',
+        ...rows.map(r => '| ' + columns.map(c => esc(r[c])).join(' | ') + ' |'),
+      ].join('\n');
+    }
+    return '';
+  },
+
+  openSaveDialog() {
+    const dlg = document.getElementById('saveDialog');
+    const nameInp = document.getElementById('saveName');
+    nameInp.value = 'analysis-' + new Date().toISOString().slice(0, 10);
+    const saved = this.getSaved();
+    const listEl = document.getElementById('saveList');
+    listEl.innerHTML = Object.keys(saved).length
+      ? Object.entries(saved).map(([name, d]) =>
+          `<div class="saved-item"><div><strong>${escapeHtml(name)}</strong><div class="muted">${d.steps || 0} шагов · ${d.rows || 0} строк</div></div></div>`
+        ).join('')
+      : '<p class="muted">Нет сохранённых конвейеров.</p>';
+    document.getElementById('saveConfirm').onclick = () => {
+      const name = nameInp.value.trim();
+      if (!name) return;
+      const saved = this.getSaved();
+      saved[name] = {
+        pipeline: State.pipeline,
+        source: State.source.text,
+        format: State.source.format,
+        steps: State.pipeline.length,
+        rows: State.source.rows.length,
+        ts: Date.now(),
+      };
+      try {
+        localStorage.setItem('dataforge:saved', JSON.stringify(saved));
+        document.getElementById('status').textContent = `Сохранено: ${name}`;
+        dlg.close();
+      } catch (e) {
+        alert('Не удалось сохранить: ' + e.message);
+      }
+    };
+    dlg.showModal();
+  },
+
+  getSaved() {
+    try { return JSON.parse(localStorage.getItem('dataforge:saved') || '{}'); }
+    catch { return {}; }
+  },
+
+  openLoadDialog() {
+    const dlg = document.getElementById('loadDialog');
+    const listEl = document.getElementById('loadList');
+    const saved = this.getSaved();
+    if (!Object.keys(saved).length) {
+      listEl.innerHTML = '<p class="muted">Нет сохранённых конвейеров.</p>';
+    } else {
+      listEl.innerHTML = Object.entries(saved).map(([name, d]) => `
+        <div class="saved-item">
+          <div>
+            <strong>${escapeHtml(name)}</strong>
+            <div class="muted">${d.rows || 0} строк · ${d.steps || 0} шагов · ${new Date(d.ts).toLocaleString()}</div>
+          </div>
+          <div>
+            <button type="button" class="small-btn" data-load="${escapeHtml(name)}">Загрузить</button>
+            <button type="button" class="icon-btn" data-del="${escapeHtml(name)}">×</button>
+          </div>
+        </div>`).join('');
+      listEl.querySelectorAll('[data-load]').forEach(b => {
+        b.onclick = () => {
+          const d = saved[b.dataset.load];
+          document.getElementById('sourceText').value = d.source || '';
+          document.getElementById('formatSelect').value = d.format || 'auto';
+          State.pipeline = d.pipeline || [];
+          this.parseAndRender();
+          dlg.close();
+          document.getElementById('status').textContent = `Загружено: ${b.dataset.load}`;
+        };
+      });
+      listEl.querySelectorAll('[data-del]').forEach(b => {
+        b.onclick = () => {
+          delete saved[b.dataset.del];
+          localStorage.setItem('dataforge:saved', JSON.stringify(saved));
+          this.openLoadDialog();
+        };
+      });
+    }
+    dlg.showModal();
+  },
+
+  async openShareDialog() {
+    const dlg = document.getElementById('shareDialog');
+    const urlInp = document.getElementById('shareUrl');
+    const info = document.getElementById('shareInfo');
+    try {
+      const state = {
+        s: State.source.text,
+        f: State.source.format,
+        p: State.pipeline.map(s => ({ t: s.type, q: s.params })),
+      };
+      const json = JSON.stringify(state);
+      const compressed = await compress(json);
+      const b64 = uint8ToBase64(compressed).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const url = location.origin + location.pathname + '#d=' + b64;
+      urlInp.value = url;
+      info.textContent = `Размер ссылки: ${(url.length / 1024).toFixed(1)} KB`;
+      if (url.length > 8000) {
+        info.innerHTML += '<br><span class="warn">⚠ Ссылка длинная для чата — скачайте JSON-файл.</span>';
+      }
+    } catch (e) {
+      urlInp.value = 'Ошибка: ' + e.message;
+      info.textContent = '';
+    }
+    document.getElementById('shareCopy').onclick = () => {
+      urlInp.select();
+      document.execCommand('copy');
+      document.getElementById('status').textContent = 'URL скопирован';
+    };
+    document.getElementById('shareDownload').onclick = () => {
+      const data = { source: State.source.text, format: State.source.format, pipeline: State.pipeline };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'data-forge-analysis.json';
+      a.click();
+    };
+    dlg.showModal();
+  },
+
+  async loadFromHash() {
+    const m = location.hash.match(/^#d=(.+)$/);
+    if (!m) return;
+    try {
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bytes = base64ToUint8(b64);
+      const text = await decompress(bytes);
+      const state = JSON.parse(text);
+      document.getElementById('sourceText').value = state.s || '';
+      document.getElementById('formatSelect').value = state.f || 'auto';
+      State.pipeline = (state.p || []).map(p => ({ id: uid(), type: p.t, params: p.q }));
+      this.parseAndRender();
+      document.getElementById('status').textContent = 'Загружено из URL';
+    } catch (e) {
+      console.error('loadFromHash', e);
+    }
+  },
+};
+
+// ============================================================
+// HELPERS: compression + base64
+// ============================================================
+
+async function compress(str) {
+  if (typeof CompressionStream === 'undefined') return new TextEncoder().encode(str);
+  const cs = new CompressionStream('gzip');
+  const w = cs.writable.getWriter();
+  w.write(new TextEncoder().encode(str));
+  w.close();
+  const buf = await new Response(cs.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function decompress(bytes) {
+  if (typeof DecompressionStream === 'undefined') return new TextDecoder().decode(bytes);
+  const ds = new DecompressionStream('gzip');
+  const w = ds.writable.getWriter();
+  w.write(bytes);
+  w.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new TextDecoder().decode(buf);
+}
+
+function uint8ToBase64(u8) {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  return btoa(s);
+}
+
+function base64ToUint8(b64) {
+  while (b64.length % 4) b64 += '=';
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => App.init());
+} else {
+  App.init();
+}
+
+})();
+</script>
+</body>
+</html>
