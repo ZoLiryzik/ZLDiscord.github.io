@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ZLDiscord — Схемы работы «Живого мира»</title>
+<style>
+  :root{
+    --bg:#1e1f22; --panel:#2b2d31; --panel2:#313338;
+    --accent:#5865f2; --accent2:#57f287; --accent3:#fee75c;
+    --warn:#ed4245; --text:#dbdee1; --muted:#949ba4;
+    --border:#3f4147;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:var(--bg); color:var(--text);
+    padding:32px 20px; line-height:1.5;
+  }
+  h1{font-size:26px;margin-bottom:8px;color:#fff}
+  .subtitle{color:var(--muted);margin-bottom:32px;font-size:14px}
+  h2{
+    font-size:18px;margin:36px 0 16px;
+    padding-left:12px;border-left:4px solid var(--accent);
+    color:#fff;
+  }
+  .card{
+    background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;padding:24px;margin-bottom:20px;
+  }
+  .card:hover{border-color:var(--accent)}
+
+  /* FLOW DIAGRAM */
+  .flow{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:8px;flex-wrap:wrap;
+  }
+  .node{
+    flex:1;min-width:120px;
+    background:var(--panel2);border:2px solid var(--border);
+    border-radius:10px;padding:14px;text-align:center;
+    transition:.2s;position:relative;
+  }
+  .node:hover{
+    border-color:var(--accent);
+    transform:translateY(-3px);
+    box-shadow:0 6px 20px rgba(88,101,242,.25);
+  }
+  .node .icon{font-size:24px;display:block;margin-bottom:6px}
+  .node .label{font-size:13px;font-weight:600;color:#fff}
+  .node .sub{font-size:11px;color:var(--muted);margin-top:4px}
+  .node.discord{border-color:#5865f2}
+  .node.zld{border-color:#57f287}
+  .node.engine{border-color:#fee75c}
+  .node.game{border-color:#ed4245}
+  .arrow{
+    font-size:20px;color:var(--accent);font-weight:bold;
+    animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+  /* TIER BADGES */
+  .badge{
+    display:inline-block;font-size:10px;font-weight:700;
+    padding:2px 8px;border-radius:20px;margin-left:6px;
+    vertical-align:middle;
+  }
+  .badge.free{background:#1e4620;color:#57f287;border:1px solid #57f287}
+  .badge.req{background:#4a2a00;color:#fee75c;border:1px solid #fee75c}
+  .badge.gate{background:#4a1015;color:#ed4245;border:1px solid #ed4245}
+
+  /* TIMELINE */
+  .timeline{position:relative;padding-left:28px;margin-top:8px}
+  .timeline::before{
+    content:'';position:absolute;left:8px;top:6px;bottom:6px;
+    width:2px;background:var(--border);
+  }
+  .titem{position:relative;margin-bottom:18px}
+  .titem::before{
+    content:'';position:absolute;left:-24px;top:4px;
+    width:12px;height:12px;border-radius:50%;
+    background:var(--accent);border:2px solid var(--bg);
+  }
+  .titem.voice::before{background:#5865f2}
+  .titem.silence::before{background:#fee75c}
+  .titem.presence::before{background:#57f287}
+  .titem .title{font-weight:600;color:#fff;font-size:14px}
+  .titem .desc{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* CODE */
+  code{
+    background:#111214;color:#57f287;padding:2px 6px;
+    border-radius:4px;font-family:'Consolas',monospace;font-size:12px;
+  }
+  pre{
+    background:#111214;border:1px solid var(--border);
+    border-radius:8px;padding:14px;overflow-x:auto;
+    font-family:'Consolas',monospace;font-size:12px;
+    color:#dbdee1;margin:10px 0;
+  }
+  pre .k{color:#5865f2} /* keyword */
+  pre .s{color:#57f287} /* string */
+  pre .c{color:#6d727a} /* comment */
+  pre .n{color:#fee75c} /* number */
+
+  /* GRID */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .mini{
+    background:var(--panel2);border:1px solid var(--border);
+    border-radius:10px;padding:16px;
+  }
+  .mini h3{font-size:13px;color:var(--accent2);margin-bottom:8px}
+  .mini p{font-size:12px;color:var(--muted)}
+
+  .note{
+    background:rgba(88,101,242,.1);border-left:3px solid var(--accent);
+    padding:12px 16px;border-radius:6px;font-size:13px;
+    color:var(--text);margin-top:12px;
+  }
+  .note.warn{background:rgba(237,66,69,.1);border-color:var(--warn)}
+  .note.ok{background:rgba(87,242,135,.1);border-color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<h1>🌍 ZLDiscord — «Живой мир»</h1>
+<p class="subtitle">Схемы работы: как Discord-активность влияет на кастомный движок и игровой процесс</p>
+
+<!-- ============================================================ -->
+<h2>1. Общая архитектура потока данных</h2>
+<div class="card">
+  <div class="flow">
+    <div class="node discord">
+      <span class="icon">💬</span>
+      <div class="label">Discord API</div>
+      <div class="sub">события сервера</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node zld">
+      <span class="icon">⚙️</span>
+      <div class="label">ZLDiscord</div>
+      <div class="sub">LongPoll / Gateway</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node engine">
+      <span class="icon">🧩</span>
+      <div class="label">Движок</div>
+      <div class="sub">правила триггеров</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node game">
+      <span class="icon">🎮</span>
+      <div class="label">Игра</div>
+      <div class="sub">баффы / ивенты</div>
+    </div>
+  </div>
+  <div class="note ok">
+    <b>Ключевая идея:</b> ZLDiscord не «командует» игрой напрямую, а <b>транслирует состояние</b> Discord в движок. Движок сам решает, какое игровое событие запустить — это держит плагин универсальным.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>2. Схема A — Голосовая активность (GUILD_VOICE_STATES)</h2>
+<div class="card">
+  <div class="flow">
+    <div class="node discord">
+      <span class="icon">🎙️</span>
+      <div class="label">Игрок зашёл в войс</div>
+      <div class="sub">Discord шлёт событие</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node zld">
+      <span class="icon">📡</span>
+      <div class="label">ZLDiscord ловит</div>
+      <div class="sub">участники канала</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node engine">
+      <span class="icon">🔢</span>
+      <div class="label">Проверка порога</div>
+      <div class="sub">count ≥ N ?</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node game">
+      <span class="icon">⚡</span>
+      <div class="label">Запуск ивента</div>
+      <div class="sub">арена / данж</div>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="titem voice">
+      <div class="title">1. Событие <span class="badge free">FREE</span></div>
+      <div class="desc">Бот получает <code>VOICE_STATE_UPDATE</code>: user_id, channel_id, guild_id. Интент <code>GUILD_VOICE_STATES</code> — стандартный, одобрение не нужно.</div>
+    </div>
+    <div class="titem voice">
+      <div class="title">2. ZLDiscord считает участников</div>
+      <div class="desc">Ведёт in-memory map: <code>channelId → Set&lt;userId&gt;</code>. Сравнивает <code>set.size()</code> с порогом из конфига.</div>
+    </div>
+    <div class="titem voice">
+      <div class="title">3. Триггер правила</div>
+      <div class="desc">Если <code>size ≥ threshold</code> и условие (например, все привязаны через <code>/zlink</code>) → отправка во внутреннюю очередь движка.</div>
+    </div>
+    <div class="titem voice">
+      <div class="title">4. Движок выполняет команду</div>
+      <div class="desc">Например: выдать группе бафф <code>+10% дропа</code>, открыть портал, телепортировать на арену.</div>
+    </div>
+  </div>
+
+<pre><span class="c">// Пример правила в конфиге ZLDiscord</span>
+voice_triggers:
+  - name: <span class="s">"squad_buff"</span>
+    channel: <span class="s">"123456789"</span>       <span class="c"># ID голосового канала</span>
+    min_members: <span class="n">3</span>
+    duration: <span class="s">"30m"</span>            <span class="c"># сколько держать бафф</span>
+    command: <span class="s">"effect give {players} minecraft:haste 1800 1"</span>
+    notify_channel: <span class="s">"987654321"</span>  <span class="c"># куда писать embed</span></pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>3. Схема B — Детектор «тишины» в текстовых каналах</h2>
+<div class="card">
+  <div class="flow">
+    <div class="node discord">
+      <span class="icon">🤐</span>
+      <div class="label">Нет сообщений</div>
+      <div class="sub">last_message_id</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node zld">
+      <span class="icon">⏱️</span>
+      <div class="label">ZLDiscord таймер</div>
+      <div class="sub">раз в N минут</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node engine">
+      <span class="icon">📊</span>
+      <div class="label">Δ времени</div>
+      <div class="sub">now - last_msg</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node game">
+      <span class="icon">🎁</span>
+      <div class="label">«Час пик»</div>
+      <div class="sub">x2 XP / дроп</div>
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="titem silence">
+      <div class="title">1. Получение метаданных <span class="badge free">FREE</span></div>
+      <div class="desc">Бот читает у канала <code>last_message_id</code>. Это <b>не</b> требует интента <code>MESSAGE_CONTENT</code> — только метаданные.</div>
+    </div>
+    <div class="titem silence">
+      <div class="title">2. Перевод ID → timestamp</div>
+      <div class="desc">Discord snowflake: старшие 42 бита = миллисекунды с 2015-01-01. Формула: <code>ts = (id >> 22) + 1420070400000</code>.</div>
+    </div>
+    <div class="titem silence">
+      <div class="title">3. Сравнение с порогом</div>
+      <div class="desc">Если <code>now - ts > silence_hours</code> → триггер. Опционально: проверка, что онлайн в игре &gt; N, чтобы не запускать ивент впустую.</div>
+    </div>
+    <div class="titem silence">
+      <div class="title">4. Обратная связь в Discord</div>
+      <div class="desc">ZLDiscord постит embed: «Тишина 2 часа. Запущен Час пик. Идите в войс за бонусом» — тем самым <b>разрывает</b> тишину и замыкает петлю.</div>
+    </div>
+  </div>
+
+<pre><span class="c">// Псевдокод проверки тишины (без чтения контента)</span>
+<span class="k">long</span> lastId = channel.getLastMessageIdLong();
+<span class="k">long</span> lastTs = (lastId >> <span class="n">22</span>) + <span class="n">1420070400000L</span>;
+<span class="k">long</span> silentMs = System.currentTimeMillis() - lastTs;
+
+<span class="k">if</span> (silentMs > silenceThresholdMs && server.getOnline() > <span class="n">0</span>) {
+    engine.trigger(<span class="s">"peak_hour"</span>, Duration.ofMinutes(<span class="n">30</span>));
+    discord.postEmbed(<span class="s">"📢 Час пик активирован!"</span>);
+}</pre>
+
+  <div class="note warn">
+    <b>Важно:</b> этот способ <b>не</b> читает текст сообщений — только факт и время. Значит, интент <code>MESSAGE_CONTENT</code> не нужен, верификация Discord не потребуется.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>4. Схема C — Статусы и Presence (опционально)</h2>
+<div class="card">
+  <div class="flow">
+    <div class="node discord">
+      <span class="icon">🟢</span>
+      <div class="label">Presence Update</div>
+      <div class="sub">статус / активность</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node zld">
+      <span class="icon">🔗</span>
+      <div class="label">Связь с игроком</div>
+      <div class="sub">через /zlink</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node engine">
+      <span class="icon">✨</span>
+      <div class="label">Материализация</div>
+      <div class="sub">частицы / перк</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node game">
+      <span class="icon">🎭</span>
+      <div class="label">Визуал в мире</div>
+      <div class="sub">виден всем</div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="mini">
+      <h3>🎵 Слушает Spotify</h3>
+      <p>Над персонажем — музыкальные частицы. Виден статус «в музыке».</p>
+    </div>
+    <div class="mini">
+      <h3>📺 Стримит</h3>
+      <p>В руке светящийся предмет. Другие игроки видят, что он в эфире.</p>
+    </div>
+    <div class="mini">
+      <h3>🎮 Играет в MC</h3>
+      <p>Небольшой бафф к скорости передвижения — «он в игре, он активен».</p>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <b>Ограничение:</b> интент <code>GUILD_PRESENCES</code> — привилегированный. Пока бот &lt; 10 000 пользователей — включается в Developer Portal вручную. Свыше — потребуется верификация Discord.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>5. Итоговая матрица: что нужно включить</h2>
+<div class="card">
+  <div class="grid">
+    <div class="mini">
+      <h3>🎙️ GUILD_VOICE_STATES <span class="badge free">FREE</span></h3>
+      <p>Голосовая активность. Включается сразу, без одобрения. <b>Рекомендуется первой.</b></p>
+    </div>
+    <div class="mini">
+      <h3>⏱️ Метаданные сообщений <span class="badge free">FREE</span></h3>
+      <p><code>last_message_id</code> доступен без интентов. Детектор тишины работает «из коробки».</p>
+    </div>
+    <div class="mini">
+      <h3>💬 MESSAGE_CONTENT <span class="badge req">REQ</span></h3>
+      <p>Нужен только если хотите читать <b>текст</b> сообщений (команды, триггер-слова). &lt;10k — включается сам.</p>
+    </div>
+    <div class="mini">
+      <h3>🟢 GUILD_PRESENCES <span class="badge req">REQ</span></h3>
+      <p>Статусы и активности. Привилегированный. Опционально, для «материализации» статусов.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Порядок внедрения:</b> ① голос → ② тишина → ③ статусы. Первые два дают 80% «живости» без единой заявки в Discord.
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>6. Петля обратной связи (главное отличие от конкурентов)</h2>
+<div class="card">
+  <div class="flow">
+    <div class="node discord">
+      <span class="icon">📉</span>
+      <div class="label">Тишина в Discord</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node zld">
+      <span class="icon">⚙️</span>
+      <div class="label">ZLDiscord</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node game">
+      <span class="icon">🎁</span>
+      <div class="label">Ивент в игре</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node discord">
+      <span class="icon">📈</span>
+      <div class="label">Игроки пишут</div>
+      <div class="sub">в Discord</div>
+    </div>
+    <div class="arrow">↺</div>
+    <div class="node zld">
+      <span class="icon">✅</span>
+      <div class="label">Тишина сломана</div>
+    </div>
+  </div>
+  <div class="note ok">
+    <b>В чём индивидуальность:</b> это не разовый <code>/zevent</code>. Это <b>замкнутая петля</b>: Discord-тишина → игровой ивент → игроки идут в Discord → тишина сломана → ивент завершается. Плагин сам «дышит» вместе с сообществом.
+  </div>
+</div>
+
+<p style="text-align:center;color:var(--muted);font-size:11px;margin-top:40px">
+  ZLDiscord · Схемы «Живого мира» · v1.0
+</p>
+
+</body>
+</html>
