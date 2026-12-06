@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZLDiscord · Trigger System Architecture</title>
+    <style>
+        :root {
+            --bg: #0d1117; --panel: #161b22; --panel-border: #30363d;
+            --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+            --green: #3fb950; --yellow: #d29922; --red: #f85149; --purple: #bc8cff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6; padding: 40px 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { font-size: 2.5em; margin-bottom: 10px; color: #fff; }
+        .subtitle { color: var(--muted); font-size: 1.1em; margin-bottom: 40px; }
+        h2 { font-size: 1.5em; margin: 40px 0 20px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-border); color: #fff; }
+        h3 { font-size: 1.1em; margin: 20px 0 10px; color: var(--accent); }
+
+        .architecture-flow {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; flex-wrap: wrap; background: var(--panel); padding: 30px;
+            border-radius: 12px; border: 1px solid var(--panel-border);
+        }
+        .flow-node {
+            flex: 1; min-width: 140px; text-align: center; padding: 20px 15px;
+            background: #1c2128; border: 2px solid var(--panel-border);
+            border-radius: 10px; transition: all 0.3s;
+        }
+        .flow-node:hover { transform: translateY(-5px); box-shadow: 0 8px 24px rgba(88,166,255,0.15); }
+        .flow-node .icon { font-size: 2em; display: block; margin-bottom: 8px; }
+        .flow-node .label { font-weight: 700; font-size: 0.9em; color: #fff; }
+        .flow-node .desc { font-size: 0.75em; color: var(--muted); margin-top: 4px; }
+        .flow-node.discord { border-color: #5865f2; }
+        .flow-node.trigger { border-color: var(--green); }
+        .flow-node.condition { border-color: var(--yellow); }
+        .flow-node.action { border-color: var(--red); }
+        .flow-node.engine { border-color: var(--accent); }
+        .flow-arrow { font-size: 1.5em; color: var(--accent); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+        .file-tree {
+            background: var(--panel); border: 1px solid var(--panel-border);
+            border-radius: 10px; padding: 20px; font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9em; line-height: 1.8;
+        }
+        .file-tree .folder { color: var(--accent); font-weight: bold; }
+        .file-tree .file { color: var(--green); }
+        .file-tree .indent { padding-left: 20px; }
+
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin: 20px 0; }
+        .feature-card {
+            background: var(--panel); border: 1px solid var(--panel-border);
+            border-radius: 10px; padding: 20px; transition: border-color 0.3s;
+        }
+        .feature-card:hover { border-color: var(--accent); }
+        .feature-card .badge {
+            display: inline-block; font-size: 0.7em; font-weight: 700;
+            padding: 2px 8px; border-radius: 20px; margin-bottom: 10px;
+        }
+        .badge-unique { background: rgba(63,185,80,0.15); color: var(--green); border: 1px solid var(--green); }
+        .feature-card h4 { font-size: 1em; color: #fff; margin-bottom: 8px; }
+        .feature-card p { font-size: 0.85em; color: var(--muted); }
+        .feature-card code { background: #0d1117; padding: 2px 5px; border-radius: 4px; font-size: 0.85em; color: var(--green); }
+
+        pre { background: #0d1117; border: 1px solid var(--panel-border); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.85em; line-height: 1.5; margin: 15px 0; }
+        pre .key { color: var(--accent); } pre .val { color: var(--green); } pre .comment { color: #6e7681; } pre .bool { color: var(--yellow); }
+
+        .comparison-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 0.85em; }
+        .comparison-table th, .comparison-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--panel-border); }
+        .comparison-table th { background: var(--panel); color: #fff; font-weight: 600; }
+        .comparison-table td { color: var(--muted); }
+        .comparison-table .check { color: var(--green); font-weight: bold; }
+        .comparison-table .cross { color: var(--red); }
+
+        .note { background: rgba(88,166,255,0.1); border-left: 3px solid var(--accent); padding: 15px 20px; border-radius: 6px; margin: 20px 0; font-size: 0.9em; }
+        .note strong { color: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1>🧩 ZLDiscord · Trigger System</h1>
+    <p class="subtitle">Модульная архитектура «Если → То» для Discord и Minecraft</p>
+
+    <h2>1. Архитектура: Поток данных</h2>
+    <div class="architecture-flow">
+        <div class="flow-node discord"><span class="icon">💬</span><div class="label">Событие Discord</div><div class="desc">голос, сообщение, статус</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node trigger"><span class="icon">⚡</span><div class="label">Trigger</div><div class="desc">файл .yml в /triggers/</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node condition"><span class="icon">🔍</span><div class="label">Conditions</div><div class="desc">all / any / same-players</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node action"><span class="icon">🎬</span><div class="label">Actions</div><div class="desc">команды, /zcc, embed</div></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-node engine"><span class="icon">🎮</span><div class="label">Движок</div><div class="desc">игра и Discord</div></div>
+    </div>
+
+    <h2>2. Структура файлов: Модульность</h2>
+    <div class="file-tree">
+        <div><span class="folder">📁 plugins/ZLDiscord/</span></div>
+        <div class="indent"><span class="file">📄 custom_commands.yml</span> <span class="comment">// Ваши команды</span></div>
+        <div class="indent"><span class="file">📄 livingworld.yml</span> <span class="comment">// Реакции на Discord</span></div>
+        <div class="indent"><span class="folder">📁 triggers/</span></div>
+        <div class="indent"><div class="indent"><span class="folder">📁 voice/</span></div></div>
+        <div class="indent"><div class="indent"><div class="indent"><span class="file">📄 squad_buff.yml</span> <span class="comment">// 3+ в войсе → бафф</span></div></div></div>
+        <div class="indent"><div class="indent"><div class="indent"><span class="file">📄 empty_voice.yml</span> <span class="comment">// Войс пуст → снять бафф</span></div></div></div>
+        <div class="indent"><div class="indent"><span class="folder">📁 silence/</span></div></div>
+        <div class="indent"><div class="indent"><div class="indent"><span class="file">📄 peak_hour.yml</span> <span class="comment">// Тишина 2ч → x2 опыт</span></div></div></div>
+        <div class="indent"><div class="indent"><span class="folder">📁 presence/</span></div></div>
+        <div class="indent"><div class="indent"><div class="indent"><span class="file">📄 spotify_particles.yml</span> <span class="comment">// Spotify → частицы</span></div></div></div>
+        <div class="indent"><div class="indent"><span class="folder">📁 ingame/</span></div></div>
+        <div class="indent"><div class="indent"><div class="indent"><span class="file">📄 player_report.yml</span> <span class="comment">// /zcc report → embed в мод-канал</span></div></div></div>
+    </div>
+
+    <h2>3. Уникальные возможности (Сравнение)</h2>
+    <table class="comparison-table">
+        <thead><tr><th>Возможность</th><th>DiscordSRV</th><th>AllTheWebhooks</th><th>ConditionalEvents</th><th>ZLDiscord</th></tr></thead>
+        <tbody>
+            <tr><td>Модульные файлы триггеров</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Триггеры голосовой активности Discord</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Детектор тишины в текстовых каналах</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Проверка Presence (Spotify, стрим)</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Сравнение множеств игроков (same-players)</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Двусторонняя связь с /zcc</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+            <tr><td>Визуальный HTML-конструктор YAML</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+        </tbody>
+    </table>
+
+    <h2>4. Примеры триггеров</h2>
+
+    <h3>🎙️ Голосовой триггер: <code>triggers/voice/squad_buff.yml</code></h3>
+    <pre>
+<span class="key">id:</span> <span class="val">"squad-buff"</span>
+<span class="key">enabled:</span> <span class="bool">true</span>
+<span class="key">when:</span>
+  <span class="key">channel:</span> <span class="val">"111111111111111111"</span>
+  <span class="key">min-members:</span> <span class="val">3</span>
+  <span class="key">only-linked:</span> <span class="bool">true</span>
+<span class="key">conditions:</span>
+  <span class="key">all:</span>
+    - <span class="key">type:</span> <span class="val">"same-players"</span>
+      <span class="key">left:</span> <span class="val">"{var:squad}"</span>
+      <span class="key">right:</span> <span class="val">"voice:111111111111111111"</span>
+      <span class="key">operator:</span> <span class="val">"equal"</span>
+<span class="key">actions:</span>
+  - <span class="key">type:</span> <span class="val">"custom-command"</span>
+    <span class="key">name:</span> <span class="val">"squad_buff_on"</span>
+    <span class="key">as:</span> <span class="val">"console"</span>
+    <span class="key">args:</span> [<span class="val">"{players}"</span>, <span class="val">"1800"</span>]
+  - <span class="key">type:</span> <span class="val">"discord-embed"</span>
+    <span class="key">channel:</span> <span class="val">"999999999999999999"</span>
+    <span class="key">title:</span> <span class="val">"⚡ Отряд собран"</span>
+    <span class="key">color:</span> <span class="val">"#57f287"</span>
+    </pre>
+
+    <h3>🕐 Триггер тишины: <code>triggers/silence/peak_hour.yml</code></h3>
+    <pre>
+<span class="key">id:</span> <span class="val">"peak-hour"</span>
+<span class="key">enabled:</span> <span class="bool">true</span>
+<span class="key">when:</span>
+  <span class="key">channel:</span> <span class="val">"111111111111111111"</span>
+  <span class="key">silence-for:</span> <span class="val">"2h"</span>
+  <span class="key">min-online:</span> <span class="val">3</span>
+<span class="key">actions:</span>
+  - <span class="key">type:</span> <span class="val">"custom-command"</span>
+    <span class="key">name:</span> <span class="val">"peak_hour_start"</span>
+    <span class="key">args:</span> [<span class="val">"30m"</span>]
+  - <span class="key">type:</span> <span class="val">"discord-embed"</span>
+    <span class="key">channel:</span> <span class="val">"111111111111111111"</span>
+    <span class="key">title:</span> <span class="val">"🔇 Тишина 2 часа..."</span>
+    <span class="key">description:</span> <span class="val">"Запущен **Час пик**! x2 опыт на 30 минут."</span>
+    </pre>
+
+    <h3>🟢 Триггер Presence: <code>triggers/presence/spotify_particles.yml</code></h3>
+    <pre>
+<span class="key">id:</span> <span class="val">"spotify-particles"</span>
+<span class="key">enabled:</span> <span class="bool">false</span> <span class="comment"># Требует GUILD_PRESENCES</span>
+<span class="key">when:</span>
+  <span class="key">activity:</span> <span class="val">"LISTENING"</span>
+  <span class="key">activity-name:</span> <span class="val">"Spotify"</span>
+  <span class="key">only-linked:</span> <span class="bool">true</span>
+<span class="key">actions:</span>
+  - <span class="key">type:</span> <span class="val">"console"</span>
+    <span class="key">command:</span> <span class="val">"particle note {player} ~ ~1 ~ 0.5 0.5 0.5 0.1 20"</span>
+    </pre>
+
+    <h3>💬 Триггер из игры: <code>triggers/ingame/player_report.yml</code></h3>
+    <pre>
+<span class="key">id:</span> <span class="val">"player-reported"</span>
+<span class="key">enabled:</span> <span class="bool">true</span>
+<span class="key">when:</span>
+  <span class="key">custom-command:</span> <span class="val">"report"</span>
+  <span class="key">min-args:</span> <span class="val">1</span>
+<span class="key">actions:</span>
+  - <span class="key">type:</span> <span class="val">"discord-embed"</span>
+    <span class="key">channel:</span> <span class="val">"999999999999999999"</span>
+    <span class="key">title:</span> <span class="val">"🚨 Новая жалоба"</span>
+    <span class="key">description:</span> <span class="val">"Игрок **{player}** отправил жалобу.\nАргументы: `{args}`"</span>
+    <span class="key">color:</span> <span class="val">"#ed4245"</span>
+    </pre>
+
+    <h2>5. Ключевые фичи</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <span class="badge badge-unique">УНИКАЛЬНО</span>
+            <h4>Модульные папки</h4>
+            <p>Каждый триггер — отдельный файл в <code>/triggers/</code>. Легко включать, выключать и версионировать.</p>
+        </div>
+        <div class="feature-card">
+            <span class="badge badge-unique">УНИКАЛЬНО</span>
+            <h4>Сравнение множеств игроков</h4>
+            <p>Условие <code>same-players</code> проверяет, что игроки в игре и в голосовом канале — одни и те же.</p>
+        </div>
+        <div class="feature-card">
+            <span class="badge badge-unique">УНИКАЛЬНО</span>
+            <h4>Двусторонняя связь</h4>
+            <p>Триггеры могут вызывать <code>/zcc</code> команды, а команды — запускать триггеры.</p>
+        </div>
+        <div class="feature-card">
+            <span class="badge badge-unique">УНИКАЛЬНО</span>
+            <h4>Гибридные триггеры</h4>
+            <p>Один триггер может слушать и Discord (голос), и игру (Bukkit-событие) одновременно.</p>
+        </div>
+    </div>
+
+    <div class="note">
+        <strong>Вывод:</strong> На текущий момент ни один из популярных плагинов (DiscordSRV, AllTheWebhooks, ConditionalEvents) не предоставляет комбинацию «модульные файлы + триггеры Discord-активности + визуальный конструктор + двусторонняя связь с кастомными командами». ZLDiscord с такой архитектурой займёт уникальную нишу.
+    </div>
+
+</div>
+</body>
+</html>
