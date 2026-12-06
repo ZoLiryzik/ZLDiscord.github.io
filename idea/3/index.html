@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZLDiscord · Trigger System — Эволюция, Архитектура, Уникальность</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
+  --text:#c9d1d9; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950;
+  --yellow:#d29922; --red:#f85149; --purple:#bc8cff; --cyan:#39c5cf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.7;padding:40px 20px}
+.container{max-width:1200px;margin:0 auto}
+h1{font-size:2.4em;color:#fff;margin-bottom:8px}
+.subtitle{color:var(--muted);font-size:1.05em;margin-bottom:40px}
+h2{font-size:1.6em;color:#fff;margin:48px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+h3{font-size:1.15em;color:var(--accent);margin:28px 0 12px}
+h4{font-size:1em;color:#fff;margin:16px 0 8px}
+p{margin-bottom:14px}
+code{background:#0d1117;padding:2px 6px;border-radius:4px;font-size:0.88em;color:var(--green);font-family:'Consolas',monospace}
+
+/* BADGES */
+.badge{display:inline-block;font-size:0.7em;font-weight:700;padding:2px 9px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.badge.unique{background:rgba(63,185,80,0.15);color:var(--green);border:1px solid var(--green)}
+.badge.new{background:rgba(88,166,255,0.15);color:var(--accent);border:1px solid var(--accent)}
+.badge.warn{background:rgba(210,153,34,0.15);color:var(--yellow);border:1px solid var(--yellow)}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:0.88em}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--panel);color:#fff;font-weight:600;position:sticky;top:0}
+td{color:var(--muted)}
+tr:hover td{background:rgba(88,166,255,0.04)}
+.check{color:var(--green);font-weight:700}
+.cross{color:var(--red);font-weight:700}
+.partial{color:var(--yellow);font-weight:700}
+
+/* FLOW */
+.flow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  background:var(--panel);padding:28px;border-radius:12px;border:1px solid var(--border)}
+.node{flex:1;min-width:130px;text-align:center;padding:18px 12px;
+  background:var(--panel2);border:2px solid var(--border);border-radius:10px;transition:.25s}
+.node:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(88,166,255,0.12)}
+.node .icon{font-size:1.8em;display:block;margin-bottom:6px}
+.node .label{font-weight:700;font-size:0.85em;color:#fff}
+.node .desc{font-size:0.75em;color:var(--muted);margin-top:4px}
+.node.discord{border-color:#5865f2}
+.node.trigger{border-color:var(--green)}
+.node.cond{border-color:var(--yellow)}
+.node.action{border-color:var(--red)}
+.node.engine{border-color:var(--accent)}
+.arrow{font-size:1.4em;color:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* FILE TREE */
+.tree{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:20px;font-family:'Consolas',monospace;font-size:0.88em;line-height:1.9}
+.tree .folder{color:var(--accent);font-weight:bold}
+.tree .file{color:var(--green)}
+.tree .comment{color:#6e7681}
+.tree .indent{padding-left:22px}
+
+/* CODE BLOCK */
+pre{background:#0d1117;border:1px solid var(--border);border-radius:8px;
+  padding:18px;overflow-x:auto;font-size:0.85em;line-height:1.6;margin:14px 0;
+  font-family:'Consolas',monospace}
+pre .k{color:var(--accent)}    /* key */
+pre .v{color:var(--green)}    /* value */
+pre .c{color:#6e7681}         /* comment */
+pre .b{color:var(--yellow)}   /* boolean/number */
+pre .s{color:var(--purple)}   /* string */
+
+/* NOTE */
+.note{background:rgba(88,166,255,0.08);border-left:3px solid var(--accent);
+  padding:16px 20px;border-radius:6px;margin:20px 0;font-size:0.92em}
+.note.green{background:rgba(63,185,80,0.08);border-color:var(--green)}
+.note.red{background:rgba(248,81,73,0.08);border-color:var(--red)}
+.note.yellow{background:rgba(210,153,34,0.08);border-color:var(--yellow)}
+.note strong{color:#fff}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px;transition:.2s}
+.card:hover{border-color:var(--accent)}
+.card h4{margin-top:0;color:var(--accent)}
+.card p{font-size:0.88em;color:var(--muted);margin-bottom:0}
+
+/* TIER */
+.tier{display:inline-block;font-size:0.75em;font-weight:700;padding:1px 8px;border-radius:4px;margin-right:6px}
+.tier.free{background:rgba(63,185,80,0.15);color:var(--green)}
+.tier.req{background:rgba(210,153,34,0.15);color:var(--yellow)}
+
+/* FOOTER */
+.footer{text-align:center;color:var(--muted);font-size:0.8em;margin-top:60px;padding-top:20px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🧩 ZLDiscord · Trigger System</h1>
+<p class="subtitle">Эволюция плагина, архитектура событийного движка и подтверждение уникальности</p>
+
+<!-- ============================================================ -->
+<h2>1. Эволюция: что было и что стало</h2>
+
+<h3>До: ZLDiscord как «набор утилит»</h3>
+<p>Текущая версия ZLDiscord — это мощный, но <strong>реактивный</strong> инструмент. Он умеет:</p>
+<ul style="margin:0 0 20px 24px;color:var(--muted);font-size:0.92em">
+  <li><code>/zevent</code> — ручной опрос в Discord, запускаемый админом</li>
+  <li><code>/zembed</code> — ручное создание embed-сообщений</li>
+  <li><code>/zlink</code> — привязка аккаунтов (одноразовое действие)</li>
+  <li><code>/zcc</code> — кастомные команды (изолированные)</li>
+  <li>LongPoll, LuckPerms sync, cross-server</li>
+</ul>
+<p>Всё это работает <strong>по команде человека</strong>. Плагин ждёт, пока админ что-то введёт. Он не «дышит» вместе с сервером.</p>
+
+<h3>После: ZLDiscord как «событийный движок»</h3>
+<p>Добавляется <strong>фоновый слой</strong>, который постоянно слушает пульс Discord и игры:</p>
+
+<div class="flow" style="margin:24px 0">
+  <div class="node discord"><span class="icon">💬</span><div class="label">Событие Discord</div><div class="desc">голос · тишина · статус · реакция</div></div>
+  <div class="arrow">→</div>
+  <div class="node trigger"><span class="icon">⚡</span><div class="label">Trigger</div><div class="desc">YAML-файл в /triggers/</div></div>
+  <div class="arrow">→</div>
+  <div class="node cond"><span class="icon">🔍</span><div class="label">Conditions</div><div class="desc">all / any / same-players</div></div>
+  <div class="arrow">→</div>
+  <div class="node action"><span class="icon">🎬</span><div class="label">Actions</div><div class="desc">/zcc · console · embed</div></div>
+  <div class="arrow">→</div>
+  <div class="node engine"><span class="icon">🎮</span><div class="label">Игра / Discord</div><div class="desc">результат</div></div>
+</div>
+
+<table>
+<thead><tr><th>Аспект</th><th>До (утилиты)</th><th>После (движок)</th></tr></thead>
+<tbody>
+<tr><td><strong>Источник события</strong></td><td>Только человек (команда)</td><td class="check">Человек + Discord + игра (фоново)</td></tr>
+<tr><td><strong>Реакция</strong></td><td>Немедленная, ручная</td><td class="check">Постоянная, автоматическая</td></tr>
+<tr><td><strong>Связь компонентов</strong></td><td>Изолированы</td><td class="check">Двусторонняя: <code>/zcc</code> ↔ триггеры</td></tr>
+<tr><td><strong>Гибкость</strong></td><td>Фиксированные команды</td><td class="check">YAML-конструктор: админ пишет логику</td></tr>
+<tr><td><strong>Роль Discord</strong></td><td>«Почтовый ящик»</td><td class="check">Равноправный источник событий</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2>2. Архитектура: как это работает</h2>
+
+<h3>Поток данных в одном сценарии</h3>
+<p>Пример: «Пять конкретных игроков онлайн <strong>И</strong> те же пять сидят в голосовом канале GS → запустить ивент».</p>
+
+<div class="flow" style="margin:24px 0">
+  <div class="node discord"><span class="icon">🎙️</span><div class="label">5 игроков в GS</div><div class="desc">VOICE_STATE_UPDATE</div></div>
+  <div class="arrow">→</div>
+  <div class="node trigger"><span class="icon">📄</span><div class="label">squad_buff.yml</div><div class="desc">trigger: interval</div></div>
+  <div class="arrow">→</div>
+  <div class="node cond"><span class="icon">🧠</span><div class="label">ConditionEvaluator</div><div class="desc">players-online + same-players</div></div>
+  <div class="arrow">→</div>
+  <div class="node action"><span class="icon">⚙️</span><div class="label">ActionExecutor</div><div class="desc">custom-command → /zcc</div></div>
+  <div class="arrow">→</div>
+  <div class="node engine"><span class="icon">🎮</span><div class="label">Ивент в игре</div><div class="desc">бафф / арена / дроп</div></div>
+</div>
+
+<h3>Компоненты движка</h3>
+<div class="grid">
+  <div class="card"><h4>VoiceListener</h4><p>Ловит вход/выход из голосовых каналов через JDA. Интент <code>GUILD_VOICE_STATES</code> — <span class="tier free">FREE</span></p></div>
+  <div class="card"><h4>SilenceWatcher</h4><p>Считает время с <code>last_message_id</code>. Текст не читается — только метаданные. <span class="tier free">FREE</span></p></div>
+  <div class="card"><h4>PresenceListener</h4><p>Статусы Spotify/стрим. Требует <code>GUILD_PRESENCES</code> — <span class="tier req">REQ</span></p></div>
+  <div class="card"><h4>TriggerEngine</h4><p>Парсит <code>/triggers/**/*.yml</code>, держит состояние, проверяет кулдауны.</p></div>
+  <div class="card"><h4>ConditionEvaluator</h4><p>Проверяет <code>all</code>/<code>any</code>, сравнение множеств (<code>same-players</code>), PlaceholderAPI.</p></div>
+  <div class="card"><h4>ActionExecutor</h4><p>Выполняет <code>console</code>, <code>custom-command</code>, <code>embed</code>, <code>if/then/else</code>, <code>delay</code>.</p></div>
+  <div class="card"><h4>ScriptRunner</h4><p>Запускает <code>scripts.yml</code> по cron/interval, связывает триггеры.</p></div>
+  <div class="card"><h4>CustomCommandBridge</h4><p>Двусторонняя связь: <code>/zcc</code> → триггер и триггер → <code>/zcc</code>.</p></div>
+</div>
+
+<h3>Структура файлов</h3>
+<div class="tree">
+<div><span class="folder">📁 plugins/ZLDiscord/</span></div>
+<div class="indent"><span class="file">📄 custom_commands.yml</span> <span class="comment">← «кирпичики»</span></div>
+<div class="indent"><span class="file">📄 scripts.yml</span> <span class="comment">← логика, ветвления</span></div>
+<div class="indent"><span class="file">📄 livingworld.yml</span> <span class="comment">← реакции на Discord</span></div>
+<div class="indent"><span class="folder">📁 triggers/</span></div>
+<div class="indent"><div class="indent"><span class="folder">📁 voice/</span> <span class="file">squad_buff.yml · empty_voice.yml</span></div></div>
+<div class="indent"><div class="indent"><span class="folder">📁 silence/</span> <span class="file">peak_hour.yml</span></div></div>
+<div class="indent"><div class="indent"><span class="folder">📁 presence/</span> <span class="file">spotify_particles.yml</span></div></div>
+<div class="indent"><div class="indent"><span class="folder">📁 ingame/</span> <span class="file">player_report.yml · link_events.yml</span></div></div>
+<div class="indent"><div class="indent"><span class="folder">📁 message/</span> <span class="file">reaction_reward.yml · activity_watch.yml</span></div></div>
+</div>
+
+<div class="note green">
+<strong>Ключевой принцип:</strong> каждый триггер — отдельный файл. <code>enabled: false</code> выключает его без удаления. Модульность = никакого «комбайна».
+</div>
+
+<!-- ============================================================ -->
+<h2>3. Сравнение с конкурентами</h2>
+
+<table>
+<thead>
+<tr><th>Возможность</th><th>DiscordSRV</th><th>ConditionalEvents</th><th>MasterBridge</th><th>CoreDSC</th><th>ZLDiscord (новый)</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Триггеры голосовой активности Discord</strong></td><td class="cross">✗</td><td class="cross">✗</td><td class="partial">частично</td><td class="partial">авто-каналы, но не триггеры</td><td class="check">✓</td></tr>
+<tr><td><strong>Детектор тишины в текстовом канале</strong></td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+<tr><td><strong>Сравнение множеств игроков (same-players)</strong></td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+<tr><td><strong>Двусторонняя связь с кастомными командами</strong></td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td></tr>
+<tr><td><strong>Модульные папки триггеров</strong></td><td class="cross">✗ (один alerts.yml)</td><td class="partial">events.yml / папки</td><td class="cross">✗</td><td class="partial">модули, но не триггеры</td><td class="check">✓</td></tr>
+<tr><td><strong>Discord как источник игровых событий</strong></td><td class="cross">✗</td><td class="cross">✗</td><td class="partial">реакции, но не голос</td><td class="cross">✗</td><td class="check">✓</td></tr>
+<tr><td><strong>Привязка (/zlink) как событие и условие</strong></td><td class="partial"> linking.yml</td><td class="cross">✗</td><td class="partial"> linking</td><td class="partial"> linking</td><td class="check">✓</td></tr>
+</tbody>
+</table>
+
+<div class="note yellow">
+<strong>Что важно:</strong> ConditionalEvents — односторонний: слушает Bukkit-события и выполняет действия, а для Discord использует DiscordSRV как «почтальона»[reference:0]. DiscordSRV через <code>alerts.yml</code> слушает <strong>только Bukkit-события</strong> и отправляет уведомления[reference:1]. MasterBridge и CoreDSC — это мосты, но они не дают пользователю писать <em>собственные</em> триггеры на голос/тишину/множества игроков.
+</div>
+
+<!-- ============================================================ -->
+<h2>4. Подтверждение уникальности</h2>
+
+<div class="note green">
+<strong>✅ Это уникальная фича.</strong> По результатам анализа документации и каталогов плагинов (DiscordSRV, ConditionalEvents, MasterBridge, CoreDSC, ZDiscord), ни один из них не предоставляет комбинацию:
+<ol style="margin:10px 0 0 20px">
+  <li>Триггеров <strong>голосовой активности Discord</strong> (вход/выход/количество)</li>
+  <li>Детектора <strong>тишины</strong> в текстовых каналах</li>
+  <li>Сравнения <strong>множеств игроков</strong> между игрой и Discord</li>
+  <li><strong>Двусторонней</strong> связи с кастомными командами (<code>/zcc</code> ↔ триггеры)</li>
+  <li><strong>Модульной файловой структуры</strong> триггеров</li>
+</ol>
+</div>
+
+<p>Существующие решения решают <strong>фрагменты</strong> задачи:</p>
+<ul style="margin:0 0 16px 24px;color:var(--muted);font-size:0.92em">
+  <li><strong>DiscordSRV</strong> — мощный, но только Bukkit-события → Discord[reference:2]</li>
+  <li><strong>ConditionalEvents</strong> — Bukkit-события + условия, но требует DiscordSRV и не слушает Discord[reference:3]</li>
+  <li><strong>MasterBridge</strong> — модульный мост, но триггеры завязаны на его встроенные функции, а не на YAML админа[reference:4]</li>
+  <li><strong>CoreDSC</strong> — авто-создание голосовых каналов по близости, но не событийный движок[reference:5]</li>
+  <li><strong>ZDiscord</strong> — статус в таб-листе, но не триггеры[reference:6]</li>
+</ul>
+
+<p>ZLDiscord с Trigger System заполняет <strong>пробел</strong>: он делает Discord <strong>равноправным источником</strong> игровых событий и даёт админу YAML-конструктор для описания логики <strong>без Java</strong>.</p>
+
+<!-- ============================================================ -->
+<h2>5. Как это пишется: YAML-примеры</h2>
+
+<h3>5.1. Ваш кейс: 5 игроков онлайн + те же 5 в голосовом канале</h3>
+<pre>
+<span class="c"># plugins/ZLDiscord/triggers/voice/squad_buff.yml</span>
+<span class="k">id:</span> <span class="v">"five-friends-gs"</span>
+<span class="k">enabled:</span> <span class="b">true</span>
+<span class="k">trigger:</span>
+  <span class="k">type:</span> <span class="v">"interval"</span>
+  <span class="k">every:</span> <span class="v">"30s"</span>
+
+<span class="k">variables:</span>
+  <span class="k">squad:</span> [<span class="s">"Notch"</span>, <span class="s">"Steve"</span>, <span class="s">"Alex"</span>, <span class="s">"Herobrine"</span>, <span class="s">"Jeb_"</span>]
+  <span class="k">gs-channel:</span> <span class="v">"111111111111111111"</span>
+  <span class="k">event-command:</span> <span class="v">"squad_event_start"</span>
+
+<span class="k">conditions:</span>
+  <span class="k">all:</span>
+    - <span class="k">type:</span> <span class="v">"players-online"</span>
+      <span class="k">players:</span> <span class="v">"{var:squad}"</span>
+      <span class="k">match:</span> <span class="v">"all"</span>
+    - <span class="k">type:</span> <span class="v">"players-in-voice"</span>
+      <span class="k">players:</span> <span class="v">"{var:squad}"</span>
+      <span class="k">channel:</span> <span class="v">"{var:gs-channel}"</span>
+      <span class="k">match:</span> <span class="v">"all"</span>
+    - <span class="k">type:</span> <span class="v">"same-players"</span>
+      <span class="k">left:</span> <span class="v">"{var:squad}"</span>
+      <span class="k">right:</span> <span class="v">"voice:{var:gs-channel}"</span>
+      <span class="k">operator:</span> <span class="v">"equal"</span>
+
+<span class="k">actions:</span>
+  - <span class="k">type:</span> <span class="v">"custom-command"</span>
+    <span class="k">name:</span> <span class="v">"{var:event-command}"</span>
+    <span class="k">as:</span> <span class="v">"console"</span>
+    <span class="k">args:</span> [<span class="v">"{var:squad}"</span>, <span class="v">"1h"</span>]
+  - <span class="k">type:</span> <span class="v">"discord-embed"</span>
+    <span class="k">channel:</span> <span class="v">"999999999999999999"</span>
+    <span class="k">title:</span> <span class="v">"⚔ Сквад собран"</span>
+    <span class="k">color:</span> <span class="v">"#57f287"</span>
+<span class="k">cooldown:</span> <span class="v">"1h"</span>
+</pre>
+
+<h3>5.2. Детектор тишины → «Час пик»</h3>
+<pre>
+<span class="c"># plugins/ZLDiscord/triggers/silence/peak_hour.yml</span>
+<span class="k">id:</span> <span class="v">"peak-hour"</span>
+<span class="k">enabled:</span> <span class="b">true</span>
+<span class="k">when:</span>
+  <span class="k">channel:</span> <span class="v">"111111111111111111"</span>
+  <span class="k">silence-for:</span> <span class="v">"2h"</span>
+  <span class="k">min-online:</span> <span class="b">3</span>
+<span class="k">actions:</span>
+  - <span class="k">type:</span> <span class="v">"custom-command"</span>
+    <span class="k">name:</span> <span class="v">"peak_hour_start"</span>
+    <span class="k">args:</span> [<span class="v">"30m"</span>]
+  - <span class="k">type:</span> <span class="v">"discord-embed"</span>
+    <span class="k">channel:</span> <span class="v">"111111111111111111"</span>
+    <span class="k">title:</span> <span class="v">"🔇 Тишина 2 часа..."</span>
+    <span class="k">description:</span> <span class="v">"Запущен **Час пик**! x2 опыт на 30 минут."</span>
+<span class="k">cooldown:</span> <span class="v">"4h"</span>
+</pre>
+
+<h3>5.3. Связь с <code>/zcc</code>: команда вызывает триггер и наоборот</h3>
+<pre>
+<span class="c"># plugins/ZLDiscord/custom_commands.yml</span>
+<span class="k">commands:</span>
+  <span class="k">squad_buff_on:</span>
+    <span class="k">enabled:</span> <span class="b">true</span>
+    <span class="k">allowed-from:</span>
+      <span class="k">ingame:</span> <span class="b">true</span>
+      <span class="k">console:</span> <span class="b">true</span>       <span class="c"># ← вызов из триггера</span>
+      <span class="k">discord:</span> <span class="b">false</span>
+    <span class="k">args:</span>
+      - <span class="k">name:</span> <span class="v">"players"</span>
+        <span class="k">type:</span> <span class="v">"player-list"</span>
+      - <span class="k">name:</span> <span class="v">"duration"</span>
+        <span class="k">type:</span> <span class="v">"int"</span>
+        <span class="k">default:</span> <span class="b">1800</span>
+    <span class="k">actions:</span>
+      - <span class="k">type:</span> <span class="v">"console"</span>
+        <span class="k">command:</span> <span class="v">"effect give {players} minecraft:haste {duration} 1"</span>
+
+  <span class="k">report:</span>
+    <span class="k">enabled:</span> <span class="b">true</span>
+    <span class="k">args:</span>
+      - <span class="k">name:</span> <span class="v">"text"</span>
+        <span class="k">type:</span> <span class="v">"string"</span>
+    <span class="c"># этот вызов ловит ingame-trigger "player-reported"</span>
+</pre>
+
+<div class="note">
+<strong>Двусторонняя связь:</strong> <code>squad_buff_on</code> вызывается <em>из триггера</em> (livingworld → custom command). А <code>report</code> вызывается <em>игроком</em> и <em>порождает триггер</em> (custom command → livingworld). Один и тот же файл работает в обе стороны.
+</div>
+
+<!-- ============================================================ -->
+<h2>6. Что нужно добавить в код</h2>
+
+<table>
+<thead><tr><th>Компонент</th><th>Что делает</th><th>Сложность</th></tr></thead>
+<tbody>
+<tr><td><code>VoiceListener</code></td><td>Слушает <code>VoiceStateUpdate</code> через JDA</td><td>Низкая (стандартный ListenerAdapter)</td></tr>
+<tr><td><code>SilenceWatcher</code></td><td>Считает <code>last_message_id</code> → timestamp</td><td>Низкая (формула snowflake)</td></tr>
+<tr><td><code>PresenceListener</code></td><td>Слушает <code>PresenceUpdate</code></td><td>Средняя (требует интента)</td></tr>
+<tr><td><code>TriggerEngine</code></td><td>Парсит <code>/triggers/**/*.yml</code>, держит состояние</td><td>Средняя (SnakeYAML + рекурсия по папкам)</td></tr>
+<tr><td><code>ConditionEvaluator</code></td><td>Проверяет <code>all</code>/<code>any</code>, множества, PlaceholderAPI</td><td>Средняя (логика сравнения)</td></tr>
+<tr><td><code>ActionExecutor</code></td><td>Выполняет <code>console</code>, <code>custom-command</code>, <code>embed</code></td><td>Низкая (уже есть база)</td></tr>
+<tr><td><code>CustomCommandBridge</code></td><td>Связывает <code>/zcc</code> ↔ триггеры</td><td>Низкая (реестр команд уже есть)</td></tr>
+<tr><td><code>LinkEvent</code></td><td>Bukkit-событие после успешного <code>/zlink</code></td><td>Низкая (новый event class)</td></tr>
+</tbody>
+</table>
+
+<div class="note green">
+<strong>Ничего экзотического.</strong> Всё укладывается в текущий стек: JDA (уже используется для LongPoll), SnakeYAML (входит в Bukkit), <code>BukkitRunnable</code> (для interval/cron). Новых зависимостей — ноль.
+</div>
+
+<!-- ============================================================ -->
+<h2>7. Итог</h2>
+
+<div class="grid">
+  <div class="card">
+    <h4>✅ Уникально</h4>
+    <p>Ни один плагин не объединяет голосовые триггеры Discord, детектор тишины, сравнение множеств и двустороннюю связь с кастомными командами.</p>
+  </div>
+  <div class="card">
+    <h4>✅ Универсально</h4>
+    <p>Один движок — разные YAML. Ролевые, PvP, анархия, мини-игры, стримеры — каждый собирает своё.</p>
+  </div>
+  <div class="card">
+    <h4>✅ Модульно</h4>
+    <p>Каждый триггер — файл. <code>enabled: false</code> выключает без удаления. Никакого «комбайна».</p>
+  </div>
+  <div class="card">
+    <h4>✅ Безопасно</h4>
+    <p>Привилегированные интенты выключены по умолчанию. <code>listen-all</code> — только явный opt-in. Чёрный список команд.</p>
+  </div>
+</div>
+
+<div class="note green" style="margin-top:28px">
+<strong>Короткий ответ:</strong> да, это уникальная фича. ZLDiscord перестаёт быть «ботом с командами» и становится <strong>событийным движком</strong>, где админ в YAML описывает: «когда в Discord происходит X — в игре выполнить Y». Такого сейчас нет ни у DiscordSRV, ни у ConditionalEvents, ни у MasterBridge, ни у CoreDSC.
+</div>
+
+<div class="footer">
+ZLDiscord · Trigger System · Эволюция, Архитектура, Уникальность · v1.0
+</div>
+
+</div>
+</body>
+</html>
