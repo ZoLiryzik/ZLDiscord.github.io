@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZLDiscord v2 · Trigger System — Площадки: где можно, где нельзя</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
+  --text:#c9d1d9; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950;
+  --red:#f85149; --yellow:#d29922; --purple:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.7;padding:40px 20px}
+.container{max-width:1200px;margin:0 auto}
+h1{font-size:2.2em;color:#fff;margin-bottom:8px}
+.subtitle{color:var(--muted);font-size:1em;margin-bottom:36px}
+h2{font-size:1.45em;color:#fff;margin:44px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+h3{font-size:1.1em;color:var(--accent);margin:22px 0 10px}
+p{margin-bottom:12px;font-size:0.95em}
+code{background:#0d1117;padding:2px 6px;border-radius:4px;font-size:0.88em;
+  color:var(--green);font-family:'Consolas',monospace}
+
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 22px}
+@media(max-width:700px){.rules{grid-template-columns:1fr}}
+.rule-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px}
+.rule-box.allowed{border-left:4px solid var(--green)}
+.rule-box.forbidden{border-left:4px solid var(--red)}
+.rule-box h4{font-size:0.95em;margin-bottom:10px}
+.rule-box.allowed h4{color:var(--green)}
+.rule-box.forbidden h4{color:var(--red)}
+.rule-box ul{margin:0 0 0 18px;font-size:0.88em;color:var(--muted)}
+.rule-box li{margin-bottom:6px}
+
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:0.85em}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--panel);color:#fff;font-weight:600}
+td{color:var(--muted)}
+.check{color:var(--green);font-weight:700}
+.cross{color:var(--red);font-weight:700}
+.partial{color:var(--yellow);font-weight:700}
+
+.note{background:rgba(88,166,255,0.08);border-left:3px solid var(--accent);
+  padding:14px 18px;border-radius:6px;margin:18px 0;font-size:0.9em}
+.note.green{background:rgba(63,185,80,0.08);border-color:var(--green)}
+.note.red{background:rgba(248,81,73,0.08);border-color:var(--red)}
+.note.yellow{background:rgba(210,153,34,0.08);border-color:var(--yellow)}
+.note strong{color:#fff}
+
+.badge{display:inline-block;font-size:0.7em;font-weight:700;padding:1px 8px;
+  border-radius:20px;margin-left:6px;vertical-align:middle}
+.badge.pub{background:rgba(88,166,255,0.15);color:var(--accent);border:1px solid var(--accent)}
+.badge.req{background:rgba(248,81,73,0.15);color:var(--red);border:1px solid var(--red)}
+.badge.ok{background:rgba(63,185,80,0.15);color:var(--green);border:1px solid var(--green)}
+
+.footer{text-align:center;color:var(--muted);font-size:0.8em;margin-top:60px;padding-top:20px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>📋 ZLDiscord v2 · Trigger System</h1>
+<p class="subtitle">Площадки: где можно, где нельзя — с учётом того, что плагин <strong>уже опубликован на CurseForge</strong></p>
+
+<div class="note">
+<strong>Статус ZLDiscord:</strong> плагин уже присутствует на CurseForge с описанием базовых функций (linking, custom commands, embeds, LongPoll, LuckPerms sync, reaction roles, cross-server)[reference:1]. Новая версия с Trigger System добавляет <strong>фоновые триггеры</strong>, которые требуют <code>GUILD_VOICE_STATES</code>, <code>MESSAGE_CONTENT</code> и <code>GUILD_PRESENCES</code>. Это меняет требования к описанию и раскрытию данных.
+</div>
+
+<!-- ============================================================ -->
+<h2>1. Что нового в v2 и как это влияет на правила</h2>
+
+<table>
+<thead><tr><th>Компонент v2</th><th>Что использует</th><th>Как влияет на публикацию</th></tr></thead>
+<tbody>
+<tr><td>Голосовые триггеры</td><td><code>GUILD_VOICE_STATES</code> <span class="badge ok">FREE</span></td><td>Не требует верификации Discord. Но <strong>сбор данных о подключениях</strong> может считаться телеметрией на Modrinth.</td></tr>
+<tr><td>Детектор тишины</td><td><code>last_message_id</code> (метаданные)</td><td>Текст не читается, но <strong>время и ID</strong> сохраняются → телеметрия.</td></tr>
+<tr><td>Реакции и сообщения</td><td><code>MESSAGE_CONTENT</code> <span class="badge req">REQ</span></td><td>Требует верификации Discord при 100+ серверах. <strong>Обязательно указать</strong> в описании на всех площадках.</td></tr>
+<tr><td>Presence (Spotify, стрим)</td><td><code>GUILD_PRESENCES</code> <span class="badge req">REQ</span></td><td>То же: верификация Discord + явное указание в описании.</td></tr>
+</tbody>
+</table>
+
+<div class="note yellow">
+<strong>Главное правило v2:</strong> если плагин <strong>сохраняет</strong> статистику активности (время последнего сообщения, историю голосовых подключений), это <strong>телеметрия</strong>. На Modrinth её раскрытие обязательно. На CurseForge и SpigotMC поля нет, но скрытие может привести к жалобам.
+</div>
+
+<!-- ============================================================ -->
+<h2>2. CurseForge <span class="badge pub">ZLDiscord уже здесь</span></h2>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Можно (и уже работает)</h4>
+    <ul>
+      <li>Discord-бот как часть плагина — <strong>разрешено</strong> (пример: Discord Integration Forge требует Server Members Intent)[reference:2]</li>
+      <li>Указывать необходимые интенты в описании</li>
+      <li>Ссылки на донаты внизу страницы</li>
+      <li>Обфускация — <strong>ограниченно</strong> (код должен быть читаем для модерации)</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Нельзя / рискованно для v2</h4>
+    <ul>
+      <li><strong>Скрытый сбор данных</strong> — если триггеры пишут статистику в БД, лучше упомянуть</li>
+      <li><strong>Не указывать</strong> <code>MESSAGE_CONTENT</code> / <code>GUILD_PRESENCES</code> в описании</li>
+      <li>Плагины без «добавленной ценности» (ваш Trigger System — ценность, проблем нет)</li>
+      <li>Реклама сторонних хостингов (кроме Bisect)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note green">
+<strong>Что сделать сейчас:</strong> обновите страницу CurseForge, добавив раздел <strong>«Discord Requirements»</strong> с перечнем интентов и пояснением, какие данные собираются (даже если локально). Это снимет вопросы модерации при обновлении.
+</div>
+
+<!-- ============================================================ -->
+<h2>3. SpigotMC</h2>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Можно</h4>
+    <ul>
+      <li>Бесплатный плагин с Discord-ботом</li>
+      <li>Обфускация — <strong>разрешена</strong>, но только утверждёнными обфускаторами, с читаемым корневым пакетом и главным классом[reference:3]</li>
+      <li>Указание интентов в описании</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Нельзя</h4>
+    <ul>
+      <li><strong>Системы лицензирования в премиум-ресурсах</strong> — «licensing systems of any form are prohibited»[reference:4]</li>
+      <li>Скрытие сбора данных при использовании <code>MESSAGE_CONTENT</code></li>
+      <li>Вредоносный код (перманентный бан)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note red">
+<strong>Для v2:</strong> если планируете <strong>премиум-версию</strong> — онлайн-проверка лицензии через ваш сервер <strong>запрещена</strong>. Только офлайн-ключи или бесплатное распространение. Если плагин остаётся бесплатным, ограничений по DRM нет.
+</div>
+
+<!-- ============================================================ -->
+<h2>4. Modrinth (критично для v2)</h2>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Можно</h4>
+    <ul>
+      <li>Открытый код с Discord-интеграцией</li>
+      <li>Сбор данных — <strong>только с раскрытием</strong></li>
+      <li>Донаты и ранний доступ к <strong>бесплатным</strong> релизам</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Нельзя</h4>
+    <ul>
+      <li><strong>Сбор данных без раскрытия</strong> — прямое нарушение Content Rules[reference:5]</li>
+      <li>Пейволы и платные ключи</li>
+      <li>Проекты, <strong>полностью созданные AI</strong></li>
+    </ul>
+  </div>
+</div>
+
+<div class="note red">
+<strong>Обязательно для Modrinth:</strong> если ZLDiscord v2 сохраняет <code>last_message_id</code>, время голосовых подключений или счётчики активности — включите флаг <code>Contains telemetry</code> и укажите: «Собирается: время последнего сообщения, количество участников в голосовом канале. Данные хранятся локально, не передаются третьим лицам». Без этого проект могут удалить[reference:6].
+</div>
+
+<!-- ============================================================ -->
+<h2>5. Hangar (PaperMC)</h2>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Можно</h4>
+    <ul>
+      <li>Полностью открытый код</li>
+      <li>Discord-интеграция (пример: SK-Discord-Link)</li>
+      <li>Ссылки на донаты и Patreon для <strong>бесплатных</strong> превью</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Нельзя</h4>
+    <ul>
+      <li><strong>Обфускация в любой форме</strong> — «we do not allow submitted plugins to be obfuscated in any capacity»[reference:7]</li>
+      <li>Пейволы и скрытие функционала за лицензией[reference:8]</li>
+      <li>Ссылки на adfly и страницы с обязательной регистрацией</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note green">
+<strong>Для ZLDiscord:</strong> если код открыт и без обфускации — Hangar идеально подходит. Это лучшая площадка для Paper-аудитории. Если планируете закрыть код — Hangar не вариант.
+</div>
+
+<!-- ============================================================ -->
+<h2>6. Aternos (хостинг, не площадка)</h2>
+
+<p>Aternos <strong>не позволяет загружать собственные <code>.jar</code></strong>. Плагин должен быть в каталоге Aternos. Это не площадка для публикации, но важно для пользователей.</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Можно на Aternos</h4>
+    <ul>
+      <li>Плагины из <strong>встроенного каталога</strong></li>
+      <li>Paper / Purpur / Spigot</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Нельзя на Aternos</h4>
+    <ul>
+      <li>Загружать свой <code>.jar</code> — «Manual.jar uploads are not supported»[reference:9]</li>
+      <li>Использовать обходные пути (FTP, Enderdash)[reference:10]</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note yellow">
+<strong>Нюанс v2:</strong> фоновые триггеры (тишина, голос) требуют <strong>постоянно активного сервера</strong>. На Aternos бесплатные серверы «засыпают» — триггеры не будут работать. Укажите это в описании: «Требуется постоянно активный сервер (не Aternos free)».
+</div>
+
+<!-- ============================================================ -->
+<h2>7. Сводная таблица v2</h2>
+<table>
+<thead>
+<tr><th>Критерий</th><th>CurseForge (уже здесь)</th><th>SpigotMC</th><th>Modrinth</th><th>Hangar</th><th>Aternos</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Discord-бот в плагине</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="cross">✗ (только каталог)</td></tr>
+<tr><td><strong>Привилегированные интенты</strong></td><td class="partial">⚠ указать в описании</td><td class="partial">⚠ указать</td><td class="partial">⚠ указать</td><td class="partial">⚠ указать</td><td>—</td></tr>
+<tr><td><strong>Телеметрия / сбор данных</strong></td><td class="partial">⚠ желательно раскрыть</td><td class="partial">⚠ желательно</td><td class="cross">✗ без раскрытия</td><td class="partial">⚠ желательно</td><td>—</td></tr>
+<tr><td><strong>Обфускация</strong></td><td class="partial">⚠ ограниченно</td><td class="partial">⚠ с ограничениями</td><td class="partial">⚠ исключения</td><td class="cross">✗ запрещена</td><td>—</td></tr>
+<tr><td><strong>Фоновые триггеры</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="partial">⚠ сервер спит</td></tr>
+<tr><td><strong>Премиум / лицензия</strong></td><td class="partial">⚠ донаты</td><td class="cross">✗ лицензии запрещены</td><td class="cross">✗ пейволы запрещены</td><td class="cross">✗ пейволы запрещены</td><td>—</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2>8. Итоговые рекомендации для ZLDiscord v2</h2>
+
+<div class="note green">
+<ol style="margin:10px 0 0 18px;font-size:0.92em">
+  <li><strong>CurseForge (уже есть):</strong> обновите страницу, добавив раздел «Discord Requirements» с перечнем интентов (<code>MESSAGE_CONTENT</code>, <code>GUILD_PRESENCES</code>) и пояснением, какие данные собираются локально. Это предотвратит отклонение обновления.</li>
+  <li><strong>Modrinth:</strong> если будете публиковаться — <strong>обязательно</strong> флаг <code>Contains telemetry</code> + список данных. Без этого проект удалят.</li>
+  <li><strong>Hangar:</strong> если код открыт и без обфускации — идеальная площадка для Paper-аудитории. Если закрываете код — Hangar не подходит.</li>
+  <li><strong>SpigotMC:</strong> если премиум-версия — <strong>никаких онлайн-лицензий</strong>. Только офлайн-ключи или бесплатное распространение.</li>
+  <li><strong>Aternos:</strong> не площадка для публикации. Укажите в описании, что фоновые триггеры требуют активного сервера (не Aternos free).</li>
+</ol>
+</div>
+
+<div class="note red">
+<strong>Главный риск обновления на CurseForge:</strong> если вы добавили Trigger System, который читает <code>MESSAGE_CONTENT</code> и сохраняет статистику, а в описании этого нет — модерация может запросить пояснения или отклонить обновление. <strong>Добавьте раздел о Discord-интентах и локальном хранении данных</strong> до публикации v2.
+</div>
+
+<div class="footer">
+ZLDiscord v2 · Trigger System · Площадки: CurseForge (опубликован) · SpigotMC · Modrinth · Hangar · Aternos
+</div>
+
+</div>
+</body>
+</html>
