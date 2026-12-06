@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZLDiscord · Правила площадок: что можно и что нельзя</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#30363d;
+  --text:#c9d1d9; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950;
+  --red:#f85149; --yellow:#d29922; --purple:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.7;padding:40px 20px}
+.container{max-width:1200px;margin:0 auto}
+h1{font-size:2.3em;color:#fff;margin-bottom:8px}
+.subtitle{color:var(--muted);font-size:1em;margin-bottom:40px}
+h2{font-size:1.5em;color:#fff;margin:44px 0 18px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+h3{font-size:1.1em;color:var(--accent);margin:24px 0 10px}
+p{margin-bottom:14px;font-size:0.95em}
+code{background:#0d1117;padding:2px 6px;border-radius:4px;font-size:0.88em;
+  color:var(--green);font-family:'Consolas',monospace}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ДВЕ КОЛОНКИ */
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 24px}
+@media(max-width:700px){.rules{grid-template-columns:1fr}}
+.rule-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px}
+.rule-box.allowed{border-left:4px solid var(--green)}
+.rule-box.forbidden{border-left:4px solid var(--red)}
+.rule-box h4{font-size:0.95em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.rule-box.allowed h4{color:var(--green)}
+.rule-box.forbidden h4{color:var(--red)}
+.rule-box ul{margin:0 0 0 18px;font-size:0.88em;color:var(--muted)}
+.rule-box li{margin-bottom:6px}
+
+/* ТАБЛИЦА */
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:0.85em}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--panel);color:#fff;font-weight:600}
+td{color:var(--muted)}
+.check{color:var(--green);font-weight:700}
+.cross{color:var(--red);font-weight:700}
+.partial{color:var(--yellow);font-weight:700}
+
+/* NOTE */
+.note{background:rgba(88,166,255,0.08);border-left:3px solid var(--accent);
+  padding:14px 18px;border-radius:6px;margin:18px 0;font-size:0.9em}
+.note.green{background:rgba(63,185,80,0.08);border-color:var(--green)}
+.note.red{background:rgba(248,81,73,0.08);border-color:var(--red)}
+.note.yellow{background:rgba(210,153,34,0.08);border-color:var(--yellow)}
+.note strong{color:#fff}
+
+/* БЕЙДЖ */
+.badge{display:inline-block;font-size:0.7em;font-weight:700;padding:1px 8px;
+  border-radius:20px;margin-left:6px;vertical-align:middle}
+.badge.eula{background:rgba(248,81,73,0.15);color:var(--red);border:1px solid var(--red)}
+.badge.free{background:rgba(63,185,80,0.15);color:var(--green);border:1px solid var(--green)}
+.badge.paid{background:rgba(210,153,34,0.15);color:var(--yellow);border:1px solid var(--yellow)}
+
+.footer{text-align:center;color:var(--muted);font-size:0.8em;margin-top:60px;padding-top:20px;border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>📋 Правила площадок для ZLDiscord</h1>
+<p class="subtitle">CurseForge · SpigotMC · Modrinth · Hangar (PaperMC) · Aternos — что можно, что нельзя и где публиковать</p>
+
+<!-- ============================================================ -->
+<h2>1. CurseForge</h2>
+<p>Крупнейшая площадка модов и плагинов. Модерация ручная + автоматическая. Файлы плагинов Bukkit/Spigot должны быть <code>.jar</code>, проекты — <code>.zip</code> (не <code>.rar</code> с переименованием).</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Что можно</h4>
+    <ul>
+      <li>Форки — если лицензия оригинала разрешает, с указанием автора и ссылкой</li>
+      <li>Ссылки на донаты (Patreon, ko-fi) — <strong>внизу</strong> страницы, не в описании сверху</li>
+      <li>Ссылки на внешние сайты и портфолио — внизу, разумного размера</li>
+      <li>Бейджи зависимостей и соцсетей вверху — без рекламного контента</li>
+      <li>Встроенный баннер Bisect Hosting — исключение из запрета на хостинг-рекламу</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Что нельзя</h4>
+    <ul>
+      <li>Дискриминация в любом виде</li>
+      <li>Нарушение EULA и ToS игры</li>
+      <li>Проекты без «добавленной ценности» для игроков</li>
+      <li>Реклама сторонних хостингов (кроме Bisect)</li>
+      <li>Платное разблокирование функционала (paywall) — только донаты[reference:10]</li>
+      <li>Копирование чужих ассетов без лицензии или разрешения</li>
+      <li>Удаление проекта после отказа модерации и повторная загрузка</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note yellow">
+<strong>Важно для ZLDiscord:</strong> если плагин использует сторонние библиотеки (JDA, SnakeYAML), убедитесь, что их лицензии совместимы. CurseForge требует «distinct content» — имя, аватар и описание не должны быть скопированы с другого проекта.
+</div>
+
+<!-- ============================================================ -->
+<h2>2. SpigotMC</h2>
+<p>Старейшая площадка плагинов Bukkit/Spigot/BungeeCord. Есть <strong>бесплатные</strong> и <strong>премиум</strong> ресурсы. Для премиум-статуса нужны: 80 постов, 20 положительных оценок, 3 бесплатных ресурса, 2FA и аккаунт старше 8 недель[reference:14].</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Что можно</h4>
+    <ul>
+      <li>Бесплатные плагины — с описанием, списком команд и прав[reference:15]</li>
+      <li>Премиум-плагины — при выполнении порога требований[reference:16]</li>
+      <li>DRM-системы лицензирования — <strong>провизорно разрешены</strong>, но код должен fail-safe при ошибке сервера лицензий[reference:17]</li>
+      <li>Ссылки на обсуждение в теме ресурса</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Что нельзя</h4>
+    <ul>
+      <li>Вредоносные ресурсы — <strong>перманентный бан аккаунта</strong>[reference:18]</li>
+      <li>Чужие плагины, включая «мелкие правки» конфигов или код из туториалов[reference:19]</li>
+      <li>Удаление данных или папок игроков[reference:20]</li>
+      <li>Кража работы без разрешения автора[reference:21]</li>
+      <li>Жёсткие DRM, требующие внешнего сервера для проверки (риск отклонения)[reference:22]</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note red">
+<strong>Риск для ZLDiscord:</strong> если вы планируете премиум-версию с онлайн-проверкой лицензии через ваш сервер, SpigotMC может отклонить ресурс. Безопаснее — офлайн-ключи или бесплатное распространение с донатами.
+</div>
+
+<!-- ============================================================ -->
+<h2>3. Modrinth</h2>
+<p>Современная площадка с акцентом на открытость и безопасность. В отличие от CurseForge и SpigotMC, <strong>запрещает платные стены</strong> и требует раскрытия использования AI[reference:23].</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Что можно</h4>
+    <ul>
+      <li>Открытый и закрытый исходный код — с честным описанием функционала[reference:24]</li>
+      <li>Обфускация — только в исключительных случаях (лицензионные ограничения, защита авторизации)[reference:25]</li>
+      <li>Донаты и подписки на ранний доступ к <strong>бесплатным</strong> релизам</li>
+      <li>AI-ассеты — если честно раскрыто и не составляет основу проекта[reference:27]</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Что нельзя</h4>
+    <ul>
+      <li>Пейволы, платные ключи, «lite»-версии с платным «full»</li>
+      <li>Скрытая загрузка данных на сторонний сервер без раскрытия[reference:29]</li>
+      <li>Обход ограничений Mojang на подключение к серверам[reference:30]</li>
+      <li>Проекты, <strong>полностью или преимущественно</strong> созданные AI[reference:31]</li>
+      <li>Читы и хакерские клиенты[reference:32]</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note green">
+<strong>Для ZLDiscord:</strong> Modrinth — самый дружелюбный к открытым плагинам. Если ZLDiscord бесплатный и с открытым кодом, это лучшая площадка для старта. Обфускация не нужна.
+</div>
+
+<!-- ============================================================ -->
+<h2>4. Hangar (PaperMC)</h2>
+<p>Официальная площадка плагинов для Paper/Purpur. Фокус — на совместимости с экосистемой Paper и соблюдении EULA. Модерация строгая, но правила прозрачные.</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Что можно</h4>
+    <ul>
+      <li>Прямая загрузка <code>.jar</code> на Hangar (рекомендуется)</li>
+      <li>Внешние ссылки — только на <strong>прямую загрузку версии</strong>, не на обзорные страницы</li>
+      <li>Ссылки на документацию, исходники, Discord поддержки (включая платную)</li>
+      <li>Донаты и Patreon для ранних превью <strong>бесплатных</strong> релизов</li>
+      <li>Спонсоры — только донаторы или OSS-лицензии (IntelliJ, YourKit)</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Что нельзя</h4>
+    <ul>
+      <li>Обфускация кода — <strong>в любой форме</strong></li>
+      <li>Пейволы, платные ключи, скрытие функционала за лицензией</li>
+      <li>Реклама (кроме информативных упоминаний зависимостей)</li>
+      <li>Ссылки на adfly, password-защищённые страницы, загрузки с аккаунтом</li>
+      <li>Нарушение Minecraft EULA</li>
+      <li>Искусственная накрутка скачиваний и звёзд</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note red">
+<strong>Критично для ZLDiscord:</strong> Hangar <strong>полностью запрещает обфускацию</strong>. Если вы используете проприетарные библиотеки или хотите скрыть код — Hangar не подходит. Для открытого плагина — идеальная площадка.
+</div>
+
+<!-- ============================================================ -->
+<h2>5. Aternos (хостинг, не площадка плагинов)</h2>
+<p>Aternos — бесплатный хостинг серверов. Здесь важно различать: <strong>публикация плагина</strong> и <strong>установка плагина на сервер</strong>. Aternos не является площадкой для публикации ваших плагинов, но диктует, <strong>какие плагины можно ставить на его серверы</strong>.</p>
+
+<div class="rules">
+  <div class="rule-box allowed">
+    <h4>✅ Что можно на Aternos</h4>
+    <ul>
+      <li>Плагины из <strong>встроенного каталога</strong> Aternos[reference:45]</li>
+      <li>Только на ядрах <strong>PaperMC, Purpur, Spigot</strong>[reference:46]</li>
+      <li>Использовать whitelist для контроля доступа[reference:47]</li>
+      <li>Bedrock-игроки через Geyser с префиксом <code>.</code> в whitelist[reference:48]</li>
+    </ul>
+  </div>
+  <div class="rule-box forbidden">
+    <h4>❌ Что нельзя на Aternos</h4>
+    <ul>
+      <li>Загружать <strong>свой <code>.jar</code></strong> из интернета — только каталог[reference:49]</li>
+      <li>Плагины, конфликтующие с рендерингом Aternos (оптимизаторы могут тормозить)[reference:50]</li>
+      <li>Использовать ядра, отличные от Paper/Purpur/Spigot для плагинов[reference:51]</li>
+      <li>Полагаться на OP для безопасности — лучше права через LuckPerms</li>
+    </ul>
+  </div>
+</div>
+
+<div class="note yellow">
+<strong>Что это значит для ZLDiscord:</strong> если пользователь хочет поставить ZLDiscord на Aternos, он <strong>не сможет</strong> загрузить ваш <code>.jar</code> вручную. Плагин должен быть <strong>в каталоге Aternos</strong>. Это ещё один аргумент публиковать ZLDiscord на CurseForge/Modrinth/Hangar — оттуда Aternos иногда синхронизирует каталог.
+</div>
+
+<!-- ============================================================ -->
+<h2>6. Сводная таблица: что где можно</h2>
+<table>
+<thead>
+<tr>
+  <th>Критерий</th>
+  <th>CurseForge</th>
+  <th>SpigotMC</th>
+  <th>Modrinth</th>
+  <th>Hangar</th>
+  <th>Aternos (хостинг)</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><strong>Плагин .jar</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="cross">✗ (только каталог)</td></tr>
+<tr><td><strong>Пейвол / платный функционал</strong></td><td class="partial">⚠ донаты</td><td class="check">✓ премиум</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td></tr>
+<tr><td><strong>Обфускация</strong></td><td class="partial">⚠ ограниченно</td><td class="partial">⚠ DRM провизорно</td><td class="partial">⚠ исключения</td><td class="cross">✗ полностью</td><td>—</td></tr>
+<tr><td><strong>AI-контент</strong></td><td>—</td><td>—</td><td class="partial">⚠ с раскрытием</td><td>—</td><td>—</td></tr>
+<tr><td><strong>Внешние ссылки</strong></td><td class="partial">⚠ внизу страницы</td><td class="check">✓</td><td class="check">✓</td><td class="partial">⚠ только прямая загрузка</td><td>—</td></tr>
+<tr><td><strong>Форки</strong></td><td class="check">✓ с кредитом</td><td class="cross">✗ чужие</td><td class="check">✓</td><td class="check">✓</td><td>—</td></tr>
+<tr><td><strong>EULA игры</strong></td><td class="badge eula">обязательно</td><td class="badge eula">обязательно</td><td class="badge eula">обязательно</td><td class="badge eula">обязательно</td><td class="badge eula">обязательно</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2>7. Главный вывод для ZLDiscord</h2>
+
+<div class="note green">
+<strong>ZLDiscord — бесплатный плагин с открытым исходным кодом и без пейвола.</strong> Поэтому:
+<ul style="margin:10px 0 0 18px;font-size:0.92em">
+  <li><strong>Лучший старт — Modrinth и Hangar.</strong> Обе площадки дружелюбны к открытому коду, Modrinth не требует обфускации, Hangar даёт доступ к аудитории Paper.</li>
+  <li><strong>CurseForge</strong> — для широкого охвата, но следите за «distinct content» и ссылками на донаты.</li>
+  <li><strong>SpigotMC</strong> — для исторической аудитории, но премиум-версия потребует выполнения порога и может не пройти с жёстким DRM.</li>
+  <li><strong>Aternos</strong> — не площадка для публикации, но попадание в его каталог откроет доступ к огромной аудитории бесплатных серверов. Это ещё один повод публиковаться на Modrinth/Hangar — Aternos часто берёт плагины оттуда.</li>
+</ul>
+</div>
+
+<div class="note red">
+<strong>Осторожно с «живым миром»:</strong> триггеры на голосовые каналы и сообщения используют Discord API. Убедитесь, что в описании плагина чётко указано, какие интенты требуются (<code>GUILD_VOICE_STATES</code>, <code>MESSAGE_CONTENT</code>), и что плагин не нарушает ToS Discord. Ни одна из площадок Minecraft <strong>не проверяет</strong> это автоматически, но жалобы пользователей могут привести к удалению.
+</div>
+
+<div class="footer">
+ZLDiscord · Правила площадок · CurseForge · SpigotMC · Modrinth · Hangar · Aternos
+</div>
+
+</div>
+</body>
+</html>
