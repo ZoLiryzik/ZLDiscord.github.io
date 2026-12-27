@@ -1,7 +1,7 @@
 <pre id="out">Загрузка…</pre>
 
 <script>
-fetch('..api.json')
+fetch('../api.json')
   .then(r => r.json())
   .then(api => {
     const out = document.getElementById('out');
