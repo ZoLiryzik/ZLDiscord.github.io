@@ -1,32 +1,390 @@
-<pre id="out">Загрузка…</pre>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API · zoliryzik</title>
+<style>
+  :root{
+    --bg:#0c1116; --panel:#141b23; --panel2:#182129; --line:#24313f;
+    --text:#dbe6f2; --dim:#8fa5ba; --acc:#54c1ff; --ok:#4ade80; --bad:#ff6b6b;
+    --k:#7ee787; --s:#a5d6ff; --n:#ffab70; --b:#d2a8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:16px/1.55 "PT Sans", "Segoe UI", Arial, sans-serif;
+    min-height:100vh; padding:0 16px 48px;
+  }
+  .mono{font-family:ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace}
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; max-width:880px; margin:0 auto; padding:20px 0 14px;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-size:20px}
+  .brand b{color:var(--acc); font-weight:700}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:none}
+  .dot.on{background:var(--ok); box-shadow:0 0 0 4px rgba(74,222,128,.15)}
+  .dot.err{background:var(--bad)}
+  .net{font-size:13px; color:var(--dim)}
+
+  main{max-width:880px; margin:0 auto}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 14px}
+  .chip{
+    font:13px/1 ui-monospace, Consolas, monospace;
+    color:var(--dim); background:var(--panel); border:1px solid var(--line);
+    border-radius:999px; padding:8px 14px; cursor:pointer;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .chip:hover{color:var(--text); border-color:var(--acc)}
+  .chip:focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+  .chip.on{color:#08131c; background:var(--acc); border-color:var(--acc); font-weight:700}
+
+  .crumb{
+    font:13px/1.4 Consolas, monospace; color:var(--dim);
+    padding:0 2px 10px; letter-spacing:.2px;
+  }
+  .crumb .sep{margin:0 6px; color:#3c4f61}
+  .crumb .cur{color:var(--acc)}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    overflow:hidden;
+  }
+  .bar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 14px; background:var(--panel2); border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  .meta{font-size:13px; color:var(--dim)}
+  .btns{display:flex; gap:6px; flex-wrap:wrap}
+  .btn{
+    font:12.5px/1 "PT Sans", Arial, sans-serif; color:var(--dim);
+    background:transparent; border:1px solid var(--line); border-radius:7px;
+    padding:7px 11px; cursor:pointer; transition:all .15s;
+  }
+  .btn:hover{color:var(--acc); border-color:var(--acc)}
+  .btn:focus-visible{outline:2px solid var(--acc); outline-offset:1px}
+  .btn.act{color:var(--acc); border-color:var(--acc); background:rgba(84,193,255,.08)}
+
+  .view{padding:14px 16px; overflow-x:auto}
+  .raw{
+    margin:0; padding:14px 16px; overflow-x:auto;
+    font:13.5px/1.55 Consolas, monospace; color:#c9d8e6; white-space:pre;
+  }
+
+  /* дерево JSON */
+  .node-wrap{margin:0}
+  details.node > summary{
+    cursor:pointer; list-style:none; user-select:none;
+    display:flex; align-items:baseline; gap:6px; padding:2px 0;
+  }
+  details.node > summary::-webkit-details-marker{display:none}
+  details.node > summary:focus-visible{outline:2px solid var(--acc); outline-offset:2px; border-radius:4px}
+  .arrow{color:var(--dim); display:inline-block; width:12px; transition:transform .15s}
+  details[open] > summary .arrow{transform:rotate(90deg)}
+  .punc{color:var(--dim)}
+  .k{color:var(--k)}
+  .cnt{
+    font-size:11px; color:var(--dim); background:var(--panel2);
+    border:1px solid var(--line); border-radius:999px; padding:1px 8px; margin-left:2px;
+  }
+  .kids{margin-left:9px; padding-left:12px; border-left:1px solid var(--line)}
+  .leaf{display:flex; gap:6px; padding:2px 0; align-items:baseline; flex-wrap:wrap}
+  .v-s{color:var(--s)} .v-n{color:var(--n)} .v-b{color:var(--b)} .v-null{color:var(--dim); font-style:italic}
+  .v-s::before,.v-s::after{content:"\""; color:#5a7185}
+
+  .err{color:var(--bad); padding:14px 16px; white-space:pre-wrap}
+  .note{color:var(--dim); padding:14px 16px; font-size:14px}
+
+  .hint{max-width:880px; margin:16px auto 0; font-size:13.5px; color:var(--dim)}
+  .hint code{color:var(--acc); font:13px/1.6 Consolas, monospace; background:var(--panel); padding:2px 7px; border-radius:5px; border:1px solid var(--line)}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%, 8px);
+    background:var(--panel2); color:var(--ok); border:1px solid var(--line);
+    font-size:13.5px; padding:9px 16px; border-radius:9px; opacity:0;
+    pointer-events:none; transition:opacity .2s, transform .2s; z-index:5;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (max-width:560px){
+    .bar{align-items:flex-start}
+    .view,.raw{font-size:12.5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand mono"><span class="dot" id="dot"></span>api<b>.zoliryzik</b></div>
+  <div class="net mono" id="net">подключение…</div>
+</header>
+
+<main>
+  <nav class="chips mono" id="chips" aria-label="Блоки API"></nav>
+  <div class="crumb" id="crumb"></div>
+
+  <section class="panel">
+    <div class="bar">
+      <div class="meta" id="meta"></div>
+      <div class="btns">
+        <button class="btn" id="btnRaw" type="button">Raw</button>
+        <button class="btn" id="btnCopy" type="button">Копировать JSON</button>
+        <button class="btn" id="btnLink" type="button">Копировать ссылку</button>
+      </div>
+    </div>
+    <div class="view" id="view"></div>
+    <pre class="raw" id="raw" hidden></pre>
+  </section>
+
+  <p class="hint">
+    Примеры: <code>?data=users</code> — блок целиком, <code>?data=users&amp;id=1</code> — одна запись,
+    без параметров — весь <code>api.json</code>.
+  </p>
+</main>
+
+<div class="toast" id="toast">Скопировано ✓</div>
 
 <script>
-  fetch('api.json')
-    .then(r => r.json())
-    .then(api => {
-      const out = document.getElementById('out');
+(function(){
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const state = { data:null, raw:"", showRaw:false };
 
-      // читаем всё, что стоит после ? в адресе
-      const params = new URLSearchParams(location.search);
-      const key = params.get('data'); // например "users" или "server"
-      const id  = params.get('id');   // необязательный фильтр
+  const typeOf = v => v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
 
-      if (!key || !(key in api)) {
-        out.textContent = 'Параметр data не задан или неизвестен. Доступно: '
-          + Object.keys(api).join(', ');
-        return;
+  function describe(v){
+    const t = typeOf(v);
+    if (t === "array")  return "массив, " + v.length + " записей";
+    if (t === "object") return "объект, " + Object.keys(v).length + " полей";
+    if (t === "string") return "строка, " + v.length + " симв.";
+    return t === "number" ? "число" : t;
+  }
+
+  /* ---------- дерево JSON ---------- */
+  function leafValue(v){
+    const span = document.createElement("span");
+    span.className = "v-" + typeOf(v);
+    span.textContent = JSON.stringify(v);
+    return span;
+  }
+
+  function buildNode(key, value, depth){
+    const wrap = document.createElement("div");
+    wrap.className = "node-wrap";
+    const t = typeOf(value);
+
+    if (t === "object" || t === "array"){
+      const det = document.createElement("details");
+      det.className = "node";
+      if (depth < 2) det.open = true;
+
+      const sum = document.createElement("summary");
+      const arrow = document.createElement("span");
+      arrow.className = "arrow"; arrow.textContent = "▸";
+      sum.appendChild(arrow);
+      if (key !== null){
+        const k = document.createElement("span");
+        k.className = "k"; k.textContent = key + ":";
+        sum.appendChild(k);
       }
+      const punc = document.createElement("span");
+      punc.className = "punc"; punc.textContent = t === "array" ? "[" : "{";
+      sum.appendChild(punc);
+      const cnt = document.createElement("span");
+      cnt.className = "cnt";
+      cnt.textContent = t === "array" ? value.length + " элем." : Object.keys(value).length + " полей";
+      sum.appendChild(cnt);
+      det.appendChild(sum);
 
-      let value = api[key];
+      const kids = document.createElement("div");
+      kids.className = "kids";
+      const entries = t === "array"
+        ? value.map((v,i) => [String(i), v])
+        : Object.entries(value);
+      entries.forEach(([k,v]) => kids.appendChild(buildNode(k, v, depth + 1)));
+      det.appendChild(kids);
+      wrap.appendChild(det);
 
-      // если блок — массив, умеем выбирать один элемент: ?data=users&id=1
-      if (Array.isArray(value) && id !== null) {
-        value = value.filter(item => String(item.id) === id);
-      }
+      const close = document.createElement("span");
+      close.className = "punc"; close.textContent = t === "array" ? "]" : "}";
+      wrap.appendChild(close);
+      return wrap;
+    }
 
-      out.textContent = JSON.stringify(value, null, 2);
-    })
-    .catch(err => {
-      document.getElementById('out').textContent = 'Ошибка загрузки: ' + err;
+    const row = document.createElement("div");
+    row.className = "leaf";
+    if (key !== null){
+      const k = document.createElement("span");
+      k.className = "k"; k.textContent = key + ":";
+      row.appendChild(k);
+    }
+    row.appendChild(leafValue(value));
+    wrap.appendChild(row);
+    return wrap;
+  }
+
+  /* ---------- рендер ---------- */
+  function showError(view, title, details){
+    const e = document.createElement("div");
+    e.className = "err mono";
+    e.textContent = title + (details ? "\n" + details : "");
+    view.appendChild(e);
+  }
+
+  function setNet(mode, text){
+    const dot = $("#dot"), net = $("#net");
+    dot.className = "dot" + (mode ? " " + mode : "");
+    net.textContent = text;
+  }
+
+  function toast(msg){
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._h);
+    toast._h = setTimeout(() => t.classList.remove("show"), 1600);
+  }
+
+  function copy(text, msg){
+    const done = () => toast(msg || "Скопировано ✓");
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, () => fallback(text, done));
+    } else fallback(text, done);
+  }
+  function fallback(text, done){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e){ toast("Не удалось скопировать"); }
+    ta.remove();
+  }
+
+  function render(){
+    const p = new URLSearchParams(location.search);
+    const key = p.get("data");
+    const idp = p.get("id");
+    const chips = $("#chips"), view = $("#view"), meta = $("#meta");
+    const raw = $("#raw");
+    chips.textContent = ""; view.textContent = "";
+
+    if (!state.data) return;
+
+    Object.keys(state.data).forEach(k => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (k === key ? " on" : "");
+      b.dataset.key = k;
+      b.textContent = k;
+      b.addEventListener("click", () => select(k));
+      chips.appendChild(b);
     });
+
+    const crumb = $("#crumb");
+    crumb.textContent = "";
+    const segs = ["api.json"];
+    if (key) segs.push(key);
+    if (key && idp !== null) segs.push("#" + idp);
+    segs.forEach((s, i) => {
+      const sp = document.createElement("span");
+      sp.textContent = s;
+      if (i === segs.length - 1) sp.className = "cur";
+      crumb.appendChild(sp);
+      if (i < segs.length - 1){
+        const sep = document.createElement("span");
+        sep.className = "sep"; sep.textContent = "›";
+        crumb.appendChild(sep);
+      }
+    });
+
+    let value;
+    if (!key){
+      meta.textContent = "все блоки · " + Object.keys(state.data).length + " шт.";
+      value = state.data;
+    } else if (!(key in state.data)){
+      meta.textContent = "неизвестный блок: " + key;
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = "Такого блока нет. Доступно: " + Object.keys(state.data).join(", ") + ".";
+      view.appendChild(note);
+      raw.textContent = "";
+      return;
+    } else {
+      value = state.data[key];
+      if (Array.isArray(value) && idp !== null){
+        const filtered = value.filter(it => it && String(it.id) === idp);
+        value = filtered.length ? filtered : null;
+        if (value === null){
+          meta.textContent = "нет записей с id=" + idp;
+          const note = document.createElement("div");
+          note.className = "note";
+          note.textContent = "В блоке «" + key + "» нет записей с id=" + idp + ".";
+          view.appendChild(note);
+          raw.textContent = "";
+          return;
+        }
+      }
+      meta.textContent = describe(value);
+    }
+
+    raw.textContent = JSON.stringify(value, null, 2);
+    const body = (typeOf(value) === "string" || typeOf(value) === "number" || typeOf(value) === "boolean")
+      ? buildNode(null, value, 0)
+      : buildNode(null, value, 0);
+    view.appendChild(body);
+    applyRawMode();
+  }
+
+  function select(k){
+    const p = new URLSearchParams(location.search);
+    p.set("data", k);
+    p.delete("id");
+    history.pushState(null, "", "?" + p.toString());
+    render();
+  }
+
+  function applyRawMode(){
+    $("#view").style.display = state.showRaw ? "none" : "";
+    $("#raw").hidden = !state.showRaw;
+    $("#btnRaw").classList.toggle("act", state.showRaw);
+    $("#btnRaw").textContent = state.showRaw ? "Дерево" : "Raw";
+  }
+
+  async function load(){
+    try{
+      const r = await fetch("api.json");
+      if (!r.ok) throw new Error("HTTP " + r.status + " на api.json");
+      state.data = await r.json();
+      state.raw = JSON.stringify(state.data, null, 2);
+      setNet("on", "online");
+    }catch(e){
+      setNet("err", "ошибка");
+      $("#meta").textContent = "не удалось загрузить api.json";
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = "Проверь, что файл api.json лежит рядом с этой страницей (тот же каталог), и открой страницу через http://, а не file://.";
+      $("#view").appendChild(note);
+      showError($("#view"), "Ошибка загрузки: " + e.message);
+      return;
+    }
+    render();
+  }
+
+  /* ---------- события ---------- */
+  $("#btnRaw").addEventListener("click", () => { state.showRaw = !state.showRaw; applyRawMode(); });
+  $("#btnCopy").addEventListener("click", () => {
+    copy($("#raw").textContent || state.raw, "JSON скопирован ✓");
+  });
+  $("#btnLink").addEventListener("click", () => copy(location.href, "Ссылка скопирована ✓"));
+  addEventListener("popstate", render);
+
+  load();
+})();
 </script>
+</body>
+</html>
