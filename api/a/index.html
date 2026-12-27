@@ -1,0 +1,75 @@
+<pre id="out">Загрузка…</pre>
+
+<script>
+fetch('api.json')
+  .then(r => r.json())
+  .then(api => {
+    const out = document.getElementById('out');
+    const params = new URLSearchParams(location.search);
+    const key = params.get('data');
+
+    if (!key || !(key in api)) {
+      out.textContent = 'Параметр data не задан или неизвестен. Доступно: '
+        + Object.keys(api).join(', ');
+      return;
+    }
+
+    let value = api[key];
+
+    // Пример: ?data=server.uptime — спуск внутрь объекта через точку
+    let path = params.get('data');
+    // поддержка записи data=server.uptime
+    if (path && path.includes('.')) {
+      const parts = path.split('.');
+      if (parts[0] in api) {
+        key = parts[0];
+        value = api[key];
+        let ok = true;
+        for (let i = 1; i < parts.length; i++) {
+          if (value && typeof value === 'object' && parts[i] in value) {
+            value = value[parts[i]];
+          } else { ok = false; break; }
+        }
+        if (!ok) {
+          out.textContent = 'Путь ' + path + ' не найден.';
+          return;
+        }
+      }
+    }
+
+    // собираем остальные параметры как фильтры
+    // пример: ?data=users&role=admin&name=Alice
+    const filters = {};
+    params.forEach((v, k) => {
+      if (k !== 'data') filters[k] = v;
+    });
+    const hasFilters = Object.keys(filters).length > 0;
+
+    if (Array.isArray(value) && hasFilters) {
+      value = value.filter(item =>
+        Object.entries(filters).every(([k, v]) =>
+          String(item[k]) === v
+        )
+      );
+      if (value.length === 0) {
+        out.textContent = 'Ничего не найдено по фильтрам: '
+          + JSON.stringify(filters);
+        return;
+      }
+    } else if (!Array.isArray(value) && hasFilters) {
+      // для объекта: ?data=server&uptime — вернуть значение поля
+      const fields = Object.keys(filters);
+      const picked = {};
+      for (const f of fields) {
+        if (f in value) picked[f] = value[f];
+      }
+      value = Object.keys(picked).length ? picked
+        : 'Полей ' + fields.join(', ') + ' в этом блоке нет.';
+    }
+
+    out.textContent = JSON.stringify(value, null, 2);
+  })
+  .catch(err => {
+    document.getElementById('out').textContent = 'Ошибка загрузки: ' + err;
+  });
+</script>
