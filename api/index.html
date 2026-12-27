@@ -1,0 +1,32 @@
+<pre id="out">Загрузка…</pre>
+
+<script>
+  fetch('api.json')
+    .then(r => r.json())
+    .then(api => {
+      const out = document.getElementById('out');
+
+      // читаем всё, что стоит после ? в адресе
+      const params = new URLSearchParams(location.search);
+      const key = params.get('data'); // например "users" или "server"
+      const id  = params.get('id');   // необязательный фильтр
+
+      if (!key || !(key in api)) {
+        out.textContent = 'Параметр data не задан или неизвестен. Доступно: '
+          + Object.keys(api).join(', ');
+        return;
+      }
+
+      let value = api[key];
+
+      // если блок — массив, умеем выбирать один элемент: ?data=users&id=1
+      if (Array.isArray(value) && id !== null) {
+        value = value.filter(item => String(item.id) === id);
+      }
+
+      out.textContent = JSON.stringify(value, null, 2);
+    })
+    .catch(err => {
+      document.getElementById('out').textContent = 'Ошибка загрузки: ' + err;
+    });
+</script>

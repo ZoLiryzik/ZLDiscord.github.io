@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "users": [
+    { "id": 1, "name": "Alice", "role": "admin" },
+    { "id": 2, "name": "Bob", "role": "user" }
+  ],
+  "server": { "name": "bot.zoliryzik.ru", "uptime": "42d" }
+}
